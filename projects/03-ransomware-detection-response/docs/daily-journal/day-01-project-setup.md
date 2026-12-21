@@ -3,10 +3,11 @@
 ## What I did
 
 - Set up the project using Python.
-- Created a virtual environment.
+- Created a Python virtual environment.
 - Installed the Watchdog library.
 - Built a basic file activity monitor.
-- Set up logging so file events can be saved.
+- Configured logging to save file events.
+- Tested the monitor by creating, modifying and deleting a sample text file.
 
 ## What I learned
 
@@ -18,18 +19,40 @@ It can report events such as:
 - File deletion
 - File renaming or moving
 
-## Testing
+The monitor currently watches the `monitored_files` folder and writes activity to `logs/activity.log`.
 
-I tested the monitor with a sample text file inside the `monitored_files` folder.
+## Testing and observations
 
-The program reported the file being created, modified, renamed, and deleted.
+I ran the monitor and tested it with `test.txt`.
 
-## Observation
+The program correctly reported:
+- File created
+- File modified
+- File deleted
 
-Saving a file can produce multiple modification events. This is normal for some applications and is something to account for when building detection logic.
+I also checked `logs/activity.log` and confirmed that the events were saved.
+
+Saving a file can produce multiple modification events. This can happen because of how Windows and applications handle file saves. We need to account for duplicate events when building detection logic.
+
+## Understanding the first detection idea
+
+Ransomware may modify or encrypt many files in a short period.
+
+One possible warning sign is an unusually high number of different files being modified within a short time window.
+
+For our first experiment, we plan to start with:
+- Time window: 10 seconds
+- Initial threshold: More than 20 unique files modified
+- Expected result: Generate a suspicious activity alert
+
+This is only an initial test rule. High file activity does not prove that ransomware is running. Legitimate applications can also modify many files quickly, so we will test and adjust the threshold.
 
 ## Current status
 
-Basic file activity monitoring is working.
+Basic file activity monitoring is working, and the log file has been verified.
 
-This is not ransomware detection yet. Detection rules and response features are still to be built.
+Ransomware detection logic and response features have not been implemented yet.
+
+## Next step
+
+Build and test the first file activity detection rule using harmless test files.
