@@ -1,51 +1,53 @@
 # Ransomware Detection & Response System
 
-This project is being built to monitor file activity and identify changes that could be suspicious.
+The Ransomware Detection and Response System (RDRS) is a learning project focused on monitoring file activity and identifying behaviour that may be suspicious.
 
-The first stage is a basic file activity monitor. Later stages will add detection logic, alerts, and safe response features.
+The project is being built in small stages. Testing will use harmless sample files inside the dedicated `monitored_files` folder. Response actions will remain in simulation mode while the system is being developed.
 
 ## Current status
 
-**Stage 1: Basic file monitoring — working**
+### Basic file monitoring — working
 
-The current program detects:
+The initial Watchdog-based program in `src/main.py` detects:
+
 - File creation
 - File modification
 - File deletion
 - File renaming or moving
 
-It writes events to the terminal and to `logs/activity.log`.
+It writes activity to the terminal and `logs/activity.log`.
 
-**Important:** This version is a file activity monitor. It does not detect ransomware yet.
+**This initial program is a file activity monitor. It does not detect ransomware by itself.**
 
-## Requirements
+### Phase 1 foundation — implemented and individually tested
 
-- Python 3.10 or later
-- Watchdog 7.1.1
+The following modules have been created:
 
-## Setup on Windows
+- `config.yaml` — application and detection settings.
+- `app/core/config.py` — loads settings from YAML.
+- `app/core/entropy.py` — calculates Shannon entropy for byte data and files.
+- `app/core/logger.py` — configures category-based logging with rotation, retention and compression.
+- `tests/test_entropy.py` — automated tests for entropy calculations.
 
-Open a terminal in this project folder and run:
+The latest test run completed successfully: **6 tests passed**.
 
-```powershell
-python -m venv venv
-.\venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-## Run
-
-```powershell
-.\venv\Scripts\python.exe src/main.py
-```
-
-The program monitors the `monitored_files` folder. Keep it running, then create, edit, rename, or delete a test file inside that folder.
-
-Press `Ctrl+C` to stop the monitor.
+These new foundation modules have not yet been integrated into the existing file-monitoring program.
 
 ## Project structure
 
 ```text
 03-ransomware-detection-response/
+├── app/
+│   ├── api/
+│   ├── core/
+│   │   ├── config.py
+│   │   ├── entropy.py
+│   │   └── logger.py
+│   ├── dashboard/
+│   ├── database/
+│   ├── detectors/
+│   └── reports/
+├── data/
 ├── docs/
 │   └── daily-journal/
 ├── logs/
@@ -53,17 +55,66 @@ Press `Ctrl+C` to stop the monitor.
 ├── src/
 │   └── main.py
 ├── tests/
+│   └── test_entropy.py
+├── config.yaml
 ├── .gitignore
 ├── README.md
 └── requirements.txt
 ```
 
-## What's next
+Some folders are placeholders for later development.
 
-- Study normal file activity and how ransomware-like behaviour can differ.
-- Add a simple rule to identify unusually frequent file changes.
-- Test the rule with harmless test files.
-- Add alerts and carefully scoped response actions.
-- Document each stage and its test results.
+## Requirements
 
-All testing will be done in the dedicated `monitored_files` folder using harmless sample files.
+- Python 3.12 or later
+- Dependencies listed in `requirements.txt`
+
+## Setup on Windows
+
+Open PowerShell in this project folder and run:
+
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+## Run the initial file monitor
+
+```powershell
+python src/main.py
+```
+
+The program monitors the `monitored_files` folder. Keep it running, then create, edit, rename or delete a harmless test file inside that folder.
+
+Press `Ctrl+C` to stop the monitor.
+
+## Run the tests
+
+```powershell
+python -m pytest -v
+```
+
+## Safety and testing
+
+- Use only harmless test files in the dedicated `monitored_files` folder.
+- Do not run real ransomware or malware.
+- Keep simulation mode enabled while developing and testing response features.
+- High entropy or high file activity alone does not prove ransomware. These signals need to be considered together and tested against normal activity.
+
+## Next steps
+
+- Integrate the Phase 1 modules with the existing file monitor.
+- Add database storage for events and alerts.
+- Build behavioural detection using a sliding time window.
+- Add threat scoring and safe, simulation-first response handling.
+- Develop the REST API, dashboard and reports.
+- Add automated integration tests and Docker deployment.
+
+## Project journal
+
+Development notes are recorded in `docs/daily-journal/`.
+
+**The Blue Notebook**
+
+Learn → Understand → Practice → Document → Share.
