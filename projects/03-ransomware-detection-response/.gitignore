@@ -2,5 +2,14 @@ venv/
 .venv/
 __pycache__/
 *.py[cod]
-logs/*.log
+.pytest_cache/
+
+# Runtime logs
+logs/*
+!logs/.gitkeep
+
+# Monitored test files
+monitored_files/*
+!monitored_files/.gitkeep
+
 .env
