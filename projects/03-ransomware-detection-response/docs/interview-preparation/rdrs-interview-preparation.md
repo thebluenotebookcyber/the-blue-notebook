@@ -4,6 +4,99 @@ This is the main interview-preparation document for the Ransomware Detection and
 
 Answers must always reflect the actual project status. Do not describe planned features as completed features.
 
+
+## Day 01 – Project setup and file monitoring
+
+### 1. What did you build on the first day of RDRS?
+
+**Answer:**
+I set up the Python project and built a basic file activity monitor using the Watchdog library. It watches a dedicated folder and reports file creation, modification, deletion and move events. It writes the activity to the terminal and to `logs/activity.log`. This first version is a monitor, not a complete ransomware detector.
+
+### 2. What is Watchdog?
+
+**Answer:**
+Watchdog is a Python library used to monitor filesystem events. It can notify an application when files or directories are created, modified, deleted or moved. In RDRS, I use it to observe activity inside the `monitored_files` folder.
+
+### 3. What is the role of the Observer in Watchdog?
+
+**Answer:**
+The Observer is responsible for watching the selected directory and delivering filesystem events to the event handler. In my code, I create an Observer, schedule it on the monitored folder and start it.
+
+### 4. What is a FileSystemEventHandler?
+
+**Answer:**
+It is a Watchdog base class for handling filesystem events. I created my own `FileActivityHandler` class by inheriting from it, then implemented methods such as `on_created`, `on_modified`, `on_deleted` and `on_moved`. Watchdog calls these methods when the corresponding events occur.
+
+### 5. What is a callback method?
+
+**Answer:**
+A callback is a function or method that is called when a particular event or condition occurs. In this project, Watchdog calls methods such as `on_created()` when it detects a file creation event.
+
+### 6. What does recursive monitoring mean?
+
+**Answer:**
+Recursive monitoring means watching the selected folder and its subfolders, not just files directly inside the top-level folder. I enabled it by passing `recursive=True` when scheduling the Observer.
+
+### 7. Why do you check `event.is_directory`?
+
+**Answer:**
+The first version is intended to report file activity, so I check whether the event refers to a directory and ignore it if it does. This prevents directory events from being logged as file events.
+
+### 8. How does the application log file activity?
+
+**Answer:**
+I used Python's built-in `logging` module. The `configure_logging()` function creates the logs folder and configures a FileHandler for `logs/activity.log` and a StreamHandler for terminal output. Each message includes a timestamp, severity level and description.
+
+### 9. What is the difference between FileHandler and StreamHandler?
+
+**Answer:**
+A FileHandler writes log messages to a file, while a StreamHandler writes them to a stream, which is normally the terminal in this application. I configured both so I can see events live and review them later in the log file.
+
+### 10. Why did you use a Python virtual environment?
+
+**Answer:**
+A virtual environment keeps the packages for this project separate from packages used by other Python projects. It helps avoid dependency conflicts and makes it easier to recreate the project's environment using its requirements file.
+
+### 11. Why did you use pathlib?
+
+**Answer:**
+I used `pathlib.Path` to construct and manage project paths, such as the monitored folder and log file. It makes path handling clearer and avoids manually joining path strings.
+
+### 12. Why did you use `observer.join()` when stopping the monitor?
+
+**Answer:**
+The Observer runs its monitoring work in a separate thread. After asking it to stop, `join()` waits for that thread to finish before the program exits. This helps the monitor shut down cleanly.
+
+### 13. Why might one file save produce multiple modification events?
+
+**Answer:**
+An application may write a file in several steps, and the operating system can report more than one filesystem event during a save. Therefore, multiple modification events do not necessarily mean that a user changed the file multiple times or that an attack is happening. Detection logic may need to group or de-duplicate events.
+
+### 14. How could rapid file modifications help identify possible ransomware activity?
+
+**Answer:**
+Ransomware may modify or encrypt many files in a short period. Monitoring the number of unique files changed within a time window can provide a behavioural signal. In Day 01, I proposed an initial experiment using a 10-second window and more than 20 unique modified files. This is only a starting heuristic, not a validated rule or proof of ransomware.
+
+### 15. Can this first version detect ransomware?
+
+**Answer:**
+No. It only reports filesystem activity. It does not yet analyse entropy, identify the responsible process, correlate events, calculate a threat score or respond to incidents. Those capabilities are planned for later phases.
+
+### 16. How did you test the file monitor?
+
+**Answer:**
+I started the program and used a harmless `test.txt` file inside the monitored folder. I created it, modified it and deleted it. The monitor reported those events in the terminal and saved them in `logs/activity.log`. I also stopped the monitor using `Ctrl+C` and checked that it shut down cleanly.
+
+### 17. Why should the monitor use a dedicated test folder?
+
+**Answer:**
+A dedicated folder keeps testing controlled and reduces the chance of interfering with personal or important files. For this project, I use `monitored_files` and harmless test data. We should not test response features against real personal files or real malware.
+
+### 18. What would you improve after the first version?
+
+**Answer:**
+I would integrate configuration loading and structured logging, then add event storage, process context and behavioural analysis. I would also handle duplicate or closely spaced events carefully. These improvements are part of the later project phases and should only be described as completed after they are implemented and tested.
+
 ## Day 02 – Project foundation
 
 ### 1. What is the purpose of this project?
