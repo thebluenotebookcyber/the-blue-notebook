@@ -1,0 +1,15 @@
+app:
+  name: "Ransomware Detection and Response System"
+  simulation_mode: true
+
+monitoring:
+  watch_paths:
+    - "monitored_files"
+
+entropy:
+  sample_size: 65536
+  high_entropy_threshold: 7.2
+
+detection:
+  time_window_seconds: 60
+  modified_files_threshold: 20
