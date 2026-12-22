@@ -118,3 +118,14 @@ Development notes are recorded in `docs/daily-journal/`.
 **The Blue Notebook**
 
 Learn → Understand → Practice → Document → Share.
+
+
+## Learning and interview preparation
+
+The project documentation is being maintained alongside development:
+
+- [Daily journal](docs/daily-journal/) – what was built, tested and completed each day.
+- [Learning notes](docs/learning-notes/) – concepts explained in beginner-friendly language, with revision points.
+- [RDRS interview preparation](docs/interview-preparation/rdrs-interview-preparation.md) – project and technical interview questions with answers, expanded as each phase is completed.
+
+The interview guide is a separate, cumulative document. New day-wise questions and answers will be added as the project grows.
