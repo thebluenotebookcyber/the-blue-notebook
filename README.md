@@ -45,6 +45,12 @@ Hands-on troubleshooting of Windows ↔ Linux connectivity, DNS, SSH, TCP ports,
 
 [View Project 02 →](projects/02-network-troubleshooting-infrastructure-lab/)
 
+### Project 03 — Ransomware Detection and Response System (RDRS)
+
+A simulation-first learning project that monitors file activity, calculates file entropy and records suspicious signals. The system is being developed in stages; it is not yet a complete ransomware detector.
+
+[View Project 03 →](projects/03-ransomware-detection-response/)
+
 ## 📓 Learning Journey
 
 The learning notes will be added as I work through the fundamentals.
