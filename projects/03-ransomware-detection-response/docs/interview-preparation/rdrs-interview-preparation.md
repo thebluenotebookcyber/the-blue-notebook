@@ -186,3 +186,66 @@ Try answering each question in your own words before reading the written answer.
 ## Future sections
 
 New day-wise questions and answers will be added here as the project develops. At the end, this document will serve as the consolidated RDRS interview-preparation guide.
+
+
+## Day 03 – Integrating monitoring, entropy and logging
+
+### 1. Why keep application settings in `config.yaml` instead of hardcoding them in `main.py`?
+
+**Answer:**
+It separates configuration from application logic. I can change settings such as the monitored folder, entropy sample size or threshold without editing the monitoring code. It also keeps the settings together and makes the application easier to maintain.
+
+### 2. What is Watchdog's role in RDRS?
+
+**Answer:**
+Watchdog is the Python library used to monitor filesystem activity. I schedule an Observer on the folders listed in `config.yaml`. The Observer delivers filesystem notifications to my `FileActivityHandler`, which processes create, modify, delete and move events. For modification events, the handler also calculates file entropy.
+
+### 3. What is Shannon entropy, and why calculate it when a file is modified?
+
+**Answer:**
+Shannon entropy measures uncertainty or unpredictability in data. In RDRS, I calculate entropy from the bytes in a sample of a modified file because encrypted data often has high entropy. This can be a useful suspicious signal, but it is not proof of ransomware because compressed and legitimate encrypted files can also have high entropy.
+
+### 4. What is the purpose of the configured sample size of 65,536 bytes?
+
+**Answer:**
+It limits the entropy calculation to the first 65,536 bytes, or 64 KiB, instead of reading the whole file. This makes the check lighter and faster, especially for large files. The trade-off is that the sample may not represent the entire file and could miss changes elsewhere in it.
+
+### 5. Why use Loguru instead of only using `print()`?
+
+**Answer:**
+Loguru provides severity levels, file logging, category-based routing and log management. In RDRS, I route system messages, file events, alerts, errors and audit-related records into separate files. This makes activity easier to review and troubleshoot than relying only on temporary terminal output.
+
+### 6. Why catch `OSError` and `ValueError` during entropy analysis?
+
+**Answer:**
+A file may disappear or become inaccessible between the filesystem event and the read operation, which can raise an `OSError`. An invalid value, such as a non-positive sample size, can raise a `ValueError`. I catch these exceptions and record them using Loguru's `.exception()` method, which includes traceback information, rather than allowing that file-analysis failure to go unhandled.
+
+### 7. What does `recursive=True` do when scheduling the Watchdog Observer?
+
+**Answer:**
+It tells Watchdog to monitor the selected folder and its nested subdirectories. If I used `recursive=False`, the Observer would monitor only the selected directory itself, so activity inside its subfolders would not be covered by that Observer.
+
+### 8. Why can one file save produce multiple modification events? Is it necessarily a bug?
+
+**Answer:**
+No. An application may write a file in multiple steps, and the operating system can report more than one filesystem notification during a save. Watchdog reports those notifications, so multiple modification events do not necessarily mean multiple user actions or an attack. RDRS does not yet implement event debouncing or duplicate-event suppression.
+
+### 9. Are the `time_window_seconds` and `modified_files_threshold` settings currently used?
+
+**Answer:**
+No. They are present in `config.yaml` as planned settings for a later behavioural-detection phase. The Day 03 monitor analyses each modified file's entropy, but it does not yet count unique modified files within a time window. The configured values should not be described as active detection logic.
+
+### 10. Why combine file activity monitoring with entropy analysis?
+
+**Answer:**
+Entropy tells me how unpredictable the sampled file data is, while file activity monitoring tells me what files are changing and how frequently. A single high-entropy file may be normal, but many files changing rapidly with high entropy can be a stronger suspicious pattern. Combining signals can improve detection, although it still does not prove ransomware and must be tested to manage false positives.
+
+### 11. How did you verify the Day 03 integration?
+
+**Answer:**
+I started the monitor from the project root with `python -m src.main` and used harmless files inside `monitored_files`. I verified file creation, modification, entropy calculation, a high-entropy warning using synthetic byte data, rename/move and deletion. I checked both the live terminal and the log files. The final existing pytest suite also passed all six entropy tests. Those six tests are unit tests for entropy functions, not a complete integration-test suite for the Watchdog handler.
+
+### 12. What are the main limitations after Day 03?
+
+**Answer:**
+The monitor does not yet use the configured time window or modified-file threshold, identify the process responsible for file changes, or calculate a combined threat score. It also has no event debouncing, database, quarantine or response action yet. Entropy checks use only the first configured sample of each modified file, and high entropy can create false positives. These are planned areas for later development, not completed features.
