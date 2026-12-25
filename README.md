@@ -55,6 +55,12 @@ A simulation-first learning project that monitors file activity, calculates file
 
 The learning notes will be added as I work through the fundamentals.
 
+### TryHackMe
+
+[Advent of Cyber 2026 — Skills Recap](learning-notes/tryhackme/advent-of-cyber-2026/)
+
+The recap records the cybersecurity topics I explored across 24 Advent of Cyber challenges, along with lessons and areas I want to practise further.
+
 The journey is being built around:
 
 **Networking → Linux → Windows → Security Fundamentals → Logs → SOC / Blue Team → SIEM → Detection → Investigation**
