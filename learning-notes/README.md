@@ -1,6 +1,6 @@
 # 📚 Learning Notes
 
-The topic-wise knowledge library of The Blue Notebook. Use the subject indexes below to find individual explanations. Each subject folder should link prerequisites, related topics, practical work, and interview preparation where useful.
+The topic-wise knowledge library of The Blue Notebook. Use the indexes below to find individual explanations, course records, and platform-based learning notes.
 
 ## Browse by subject
 
@@ -8,17 +8,22 @@ The topic-wise knowledge library of The Blue Notebook. Use the subject indexes b
 - [Linux](linux/README.md)
 - [Windows](windows/README.md)
 - [Cybersecurity Fundamentals](Cybersecurity-Fundamentals/README.md)
-- [TryHackMe](tryhackme/README.md)
 - [Red Team](red-team/README.md)
 - [Blue Team](blue-team/README.md)
 - [SIEM](siem/README.md)
 - [Other Topics](other-topics/README.md)
 
-## Organisation principles
+## Browse by learning platform
 
-- Learning-platform folders contain notes grouped by platform, room, or course.
-- Subject folders contain explanations grouped by technical topic.
-- Project implementation notes stay inside their project.
-- Interview preparation is maintained separately for cross-topic revision.
+- [Internshala — Cyber Security with AI](courses/internshala-cyber-security-with-ai/README.md)
+- [TryHackMe](tryhackme/README.md)
 
-A topic note should explain the concept in your own words, show how it works, include practical context where possible, and link to related material. Folders may begin with an index before their topics are added.
+## How this library is organised
+
+- **Subject folders** explain technical concepts in a platform-independent way.
+- **Course folders** record lessons in the order they are taught, with course context and progress.
+- **Platform folders** organise rooms, paths, and seasonal challenges.
+- **Project implementation notes** stay inside their project.
+- **Interview preparation** is maintained separately for cross-topic revision.
+
+Where useful, course notes link to subject notes so learners can move from a lesson to a deeper explanation. A topic note should explain the concept in your own words, show how it works, include practical context where possible, and link to related material.

@@ -1,13 +1,22 @@
 # 🛡️ Cybersecurity Fundamentals
 
-Foundational notes covering security principles and ethical-hacking concepts.
+Platform-independent explanations of core cybersecurity concepts belong in this section. The goal is to make each topic easy to find and understand without requiring a learner to follow one specific course.
 
-## Available notes
+## Learning resources
 
-- [Introduction to Ethical Hacking](01-introduction-to-ethical-hacking.md)
+- [Internshala — Cyber Security with AI course notes](../courses/internshala-cyber-security-with-ai/README.md) — lesson-by-lesson notes, course progress, concept checks, and written interview answers.
 
-These notes accompany course learning and are expanded with independent explanations, safe exercises, and practical context.
+## Planned subject topics
 
-Future topics include confidentiality, integrity and availability; threats, vulnerabilities and risk; authentication and authorisation; security controls; and vulnerability management.
+As these concepts are studied and documented, they will receive their own topic pages here:
 
-**Related:** [Red Team](../red-team/README.md) · [Blue Team](../blue-team/README.md)
+- Security principles and the CIA triad
+- Threats, vulnerabilities, and risk
+- Authentication and authorisation
+- Security controls
+- Vulnerability management
+- Security assessment fundamentals
+
+**Related:** [Red Team](../red-team/README.md) · [Blue Team](../blue-team/README.md) · [Learning Notes](../README.md)
+
+> Course notes record what was covered in a particular learning programme. Subject notes will provide standalone explanations that can be reused across courses, labs, and projects.
