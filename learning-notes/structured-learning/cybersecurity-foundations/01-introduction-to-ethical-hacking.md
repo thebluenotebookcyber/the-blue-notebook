@@ -333,4 +333,4 @@ Practical work will be added only when it is actually performed in an owned lab 
 
 ---
 
-*This document is a living learning note. I will update it as I continue the Internshala module, investigate additional concepts and complete safe practical exercises.*
+*This document is a living learning note. I will update it as I continue this learning path, investigate additional concepts and complete safe practical exercises.*
