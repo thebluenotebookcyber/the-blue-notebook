@@ -53,7 +53,11 @@ A simulation-first learning project that monitors file activity, calculates file
 
 ## 📓 Learning Journey
 
-The learning notes will be added as I work through the fundamentals.
+### Cybersecurity Fundamentals
+
+I'm documenting my Cyber Security with AI course learning alongside deeper explanations, safe exercises and interview preparation.
+
+[01 — Introduction to Ethical Hacking & Cybersecurity](learning-notes/Cybersecurity-Fundamentals/01-introduction-to-ethical-hacking.md)
 
 ### TryHackMe
 
