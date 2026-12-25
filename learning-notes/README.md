@@ -1,6 +1,6 @@
 # 📚 Learning Notes
 
-The topic-wise knowledge library of The Blue Notebook. Use the indexes below to find individual explanations, course records, and platform-based learning notes.
+The topic-wise knowledge library of The Blue Notebook. Use the indexes below to find individual explanations, structured learning notes, and platform-based learning notes.
 
 ## Browse by subject
 
@@ -13,15 +13,15 @@ The topic-wise knowledge library of The Blue Notebook. Use the indexes below to 
 - [SIEM](siem/README.md)
 - [Other Topics](other-topics/README.md)
 
-## Browse by learning platform
+## Browse by learning resources
 
-- [Internshala — Cyber Security with AI](courses/internshala-cyber-security-with-ai/README.md)
-- [TryHackMe](tryhackme/README.md)
+- [Cybersecurity Foundations](structured-learning/cybersecurity-foundations/README.md) — structured lesson notes and concept revision.
+- [TryHackMe](tryhackme/README.md) — room notes and seasonal challenges.
 
 ## How this library is organised
 
 - **Subject folders** explain technical concepts in a platform-independent way.
-- **Course folders** record lessons in the order they are taught, with course context and progress.
+- **Structured learning folders** organise guided lessons, progress, and supporting explanations without tying the knowledge library to one training provider.
 - **Platform folders** organise rooms, paths, and seasonal challenges.
 - **Project implementation notes** stay inside their project.
 - **Interview preparation** is maintained separately for cross-topic revision.

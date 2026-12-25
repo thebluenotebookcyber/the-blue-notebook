@@ -1,16 +1,16 @@
 # 01 — Introduction to Ethical Hacking & Cybersecurity
 
-> The Blue Notebook | Internshala: Cyber Security with AI  
+> The Blue Notebook | Cybersecurity Foundations  
 > Learning approach: Learn → Understand → Investigate → Practise → Build → Document → Defend
 
 ## Learning status
 
-- **Course module:** Introduction to Ethical Hacking & Cybersecurity
+- **Learning module:** Introduction to Ethical Hacking & Cybersecurity
 - **Coverage documented:** Concepts studied so far from the first lesson
 - **Current progress:** Hacking, hacker types, authorization and scope, vulnerabilities, remediation, threats, threat actors and risk
 - **Not yet covered here:** Remaining lesson topics and practical exercises will be added as the course progresses.
 
-This page separates the instructor's introductory coverage from additional explanations and examples developed during independent study. It records what I have studied so far; it does not claim that I have completed a full penetration test or a real-world security assessment.
+This page records concepts covered during structured study, alongside additional explanations and examples developed through independent learning. It records what I have studied so far; it does not claim that I have completed a full penetration test or a real-world security assessment.
 
 ---
 
@@ -333,4 +333,4 @@ Practical work will be added only when it is actually performed in an owned lab 
 
 ---
 
-*This document is a living learning note. I will update it as I continue the Internshala module, investigate additional concepts and complete safe practical exercises.*
+*This document is a living learning note. I will update it as I continue this learning path, investigate additional concepts and complete safe practical exercises.*
