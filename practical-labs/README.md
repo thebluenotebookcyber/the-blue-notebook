@@ -2,12 +2,9 @@
 
 This section is for focused, reproducible exercises that help practise one concept or tool.
 
-## What belongs here?
+## Browse labs
 
-- Short command-line exercises
-- Small configuration and troubleshooting experiments
-- Tool familiarisation
-- Guided practice that is not yet a full project
+- [Networking Labs](networking/README.md)
 
 Larger, multi-stage work belongs in [Projects](../projects/README.md). Project-specific evidence and journals should remain inside their project rather than being copied here.
 
