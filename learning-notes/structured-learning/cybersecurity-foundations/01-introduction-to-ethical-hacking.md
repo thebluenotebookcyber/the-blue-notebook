@@ -7,7 +7,7 @@
 
 - **Learning module:** Introduction to Ethical Hacking & Cybersecurity
 - **Coverage documented:** Concepts studied so far from the first lesson
-- **Current progress:** Hacking, hacker types, authorization and scope, vulnerabilities, remediation, threats, threat actors and risk
+- **Current progress:** Hacking, hacker types, authorization and scope, vulnerabilities, remediation, threats, threat actors, risk, and Red Team / Blue Team fundamentals
 - **Not yet covered here:** Remaining lesson topics and practical exercises will be added as the course progresses.
 
 This page records concepts covered during structured study, alongside additional explanations and examples developed through independent learning. It records what I have studied so far; it does not claim that I have completed a full penetration test or a real-world security assessment.
@@ -334,3 +334,132 @@ Practical work will be added only when it is actually performed in an owned lab 
 ---
 
 *This document is a living learning note. I will update it as I continue this learning path, investigate additional concepts and complete safe practical exercises.*
+
+
+---
+
+## 13. Red Team, Blue Team and Purple Team
+
+Cybersecurity teams can approach security from different but complementary perspectives. Red Teams test how well systems withstand realistic attacks, while Blue Teams focus on defending systems, detecting suspicious activity and responding to incidents.
+
+### Red Team
+
+A **Red Team** simulates the techniques and behaviour of real-world attackers during an authorized security assessment. Its purpose is to evaluate an organization's security by identifying weaknesses and demonstrating how they could be exploited within the agreed scope.
+
+Typical responsibilities include:
+
+- Assessing systems, applications and networks for security weaknesses.
+- Simulating attacker techniques within an approved scope.
+- Testing whether existing security controls can be bypassed.
+- Documenting findings, evidence, impact and recommendations.
+- Sharing results so the organization can improve its defenses.
+
+A Red Team is not supposed to cause unnecessary damage or access systems outside its authorization. The objective is to provide a realistic assessment and help improve security, not to disrupt an organization.
+
+### Blue Team
+
+A **Blue Team** is responsible for protecting an organization's systems, networks, applications and data. It works to prevent, detect, investigate and respond to security threats.
+
+Typical responsibilities include:
+
+- Monitoring security events, alerts and system logs.
+- Identifying suspicious activity and investigating potential incidents.
+- Maintaining and improving security controls.
+- Managing vulnerabilities and coordinating remediation.
+- Blocking malicious activity and containing security incidents.
+- Documenting incidents, evidence, actions and lessons learned.
+
+Blue Team work is closely connected to Security Operations Centre (SOC) activities. SOC analysts commonly review alerts, investigate logs, identify indicators of compromise and escalate incidents according to established procedures.
+
+### Purple Team
+
+A **Purple Team** approach brings Red Team and Blue Team activities together. It encourages both sides to share information and work collaboratively.
+
+For example:
+
+1. The Red Team performs an authorized simulation of an attacker technique.
+2. The Blue Team checks whether its monitoring and detection controls identify the activity.
+3. Both teams review what was detected, missed or incorrectly classified.
+4. The organization improves its detection rules, processes and security controls.
+5. The test can be repeated to verify the improvement.
+
+Purple Teaming is best understood as a collaborative approach, rather than necessarily a separate permanent team in every organization.
+
+### Red Team vs Blue Team vs Purple Team
+
+| Area | Red Team | Blue Team | Purple Team |
+|---|---|---|---|
+| Main focus | Simulate attacks and test security | Defend, detect and respond | Improve collaboration and security outcomes |
+| Typical activity | Authorized penetration testing and adversary simulation | Monitoring, alert investigation and incident response | Sharing attack and detection findings |
+| Main question | How could an attacker get in or achieve an objective? | Can we prevent, detect and respond to that activity? | How can we use both perspectives to improve security? |
+| Desired outcome | Identify weaknesses and demonstrate impact | Reduce risk and strengthen defenses | Improve prevention, detection and response |
+
+### Why should Blue Team members understand Red Team techniques?
+
+Blue Team members need to understand common attacker techniques because this helps them recognize suspicious behaviour, interpret security events and build better detections.
+
+For example, if a Red Team simulation tests repeated password attempts, the Blue Team can review authentication logs and determine whether its monitoring identifies the behaviour. The purpose is not simply to know that an attack exists; it is to understand what evidence the activity may leave behind and how to respond.
+
+### Connection to SOC Analyst work
+
+A SOC Analyst is generally part of the defensive security function. Depending on the organization and the analyst's level, responsibilities may include:
+
+- Reviewing SIEM alerts.
+- Investigating authentication and endpoint logs.
+- Identifying suspicious IP addresses, processes or login patterns.
+- Determining whether an alert is a false positive or needs escalation.
+- Recording investigation steps and evidence.
+- Escalating confirmed or high-risk incidents.
+
+Understanding Red Team techniques helps a SOC Analyst recognize the activity that defensive tools are designed to detect. A beginner should learn these techniques conceptually and practise only in owned labs or explicitly authorized environments.
+
+### Key takeaways
+
+- Red Team: tests security by simulating authorized attacker activity.
+- Blue Team: protects systems through prevention, monitoring, detection and response.
+- Purple Team: encourages Red and Blue Teams to collaborate and improve security.
+- Red Team and Blue Team have different responsibilities, but they share the goal of improving organizational security.
+- Professional security testing must remain within authorization, scope and agreed rules.
+
+### Concept checks completed
+
+- [x] Identified the Blue Team as the team responsible for investigating suspicious login activity and improving defenses.
+- [x] Explained why Blue Team members should understand Red Team techniques.
+- [x] Distinguished the primary focus of Red Team and Blue Team activities.
+- [x] Explained Purple Teaming as collaboration between offensive and defensive security functions.
+- [x] Completed the lesson's five-question knowledge check and reviewed the explanations for incorrect initial answers.
+
+### Interview preparation — questions with answers
+
+#### Q14. What is the primary purpose of a Red Team?
+
+**Answer:** A Red Team simulates real-world attacker techniques during an authorized assessment to identify security weaknesses and evaluate how effectively an organization's defenses withstand those techniques. Its findings help the organization improve security.
+
+#### Q15. What is the primary responsibility of a Blue Team?
+
+**Answer:** A Blue Team is responsible for defending an organization's systems and data. Its work includes monitoring events, detecting suspicious activity, investigating alerts, managing vulnerabilities and responding to security incidents.
+
+#### Q16. Why should Blue Team members understand Red Team techniques?
+
+**Answer:** Understanding attacker techniques helps Blue Team members recognize suspicious behaviour, identify relevant evidence in logs, improve detection rules and respond more effectively to security incidents.
+
+#### Q17. What is Purple Teaming?
+
+**Answer:** Purple Teaming is a collaborative approach in which Red Team and Blue Team members share information and work together. Red Team simulations help test the organization's defenses, while Blue Team feedback helps improve detection and response capabilities.
+
+#### Q18. Is a Red Team allowed to attack any system in an organization?
+
+**Answer:** No. A Red Team must operate within the written authorization, approved scope and Rules of Engagement. Systems or activities outside the approved scope require additional explicit authorization.
+
+### Knowledge-check review
+
+The five-question lesson quiz covered the purpose of ethical hacking, how Red Teams help identify weaknesses, why penetration testing is performed, the Blue Team's defensive responsibility and the motivation behind ethical hacking.
+
+Two initial answers needed correction:
+
+- Red Team assessments help identify and demonstrate weaknesses; strengthening encryption is a possible defensive improvement, not the Red Team's primary activity.
+- Ethical hacking may involve controlled exploitation during testing, but its overall purpose is to improve security.
+
+---
+
+*This section records the concepts studied and the knowledge checks completed. It does not claim that I have conducted a Red Team assessment, operated a SOC or performed a real-world incident response.*
