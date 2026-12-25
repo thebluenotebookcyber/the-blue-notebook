@@ -8,6 +8,7 @@ from watchdog.observers import Observer
 from app.core.config import load_config
 from app.core.entropy import calculate_file_entropy
 from app.core.logger import setup_logging, get_logger
+from app.detectors.activity_detector import ActivityDetector
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -20,12 +21,14 @@ class FileActivityHandler(FileSystemEventHandler):
         event_logger,
         alert_logger,
         sample_size,
-        entropy_threshold
+        entropy_threshold,
+        activity_detector
     ):
         self.event_logger = event_logger
         self.alert_logger = alert_logger
         self.sample_size = sample_size
         self.entropy_threshold = entropy_threshold
+        self.activity_detector = activity_detector
 
     def on_created(self, event):
         if not event.is_directory:
@@ -39,6 +42,28 @@ class FileActivityHandler(FileSystemEventHandler):
             return
 
         try:
+            # Check file modification activity.
+            activity_result = self.activity_detector.record_modification(
+                event.src_path
+            )
+
+            self.event_logger.info(
+                "FILE ACTIVITY: {} | Unique files in window: {}",
+                event.src_path,
+                activity_result["unique_file_count"]
+            )
+
+            # Generate a signal if the unique-file threshold is reached.
+            if activity_result["alert_triggered"]:
+                self.alert_logger.warning(
+                    "RAPID FILE MODIFICATION SIGNAL: {} distinct files "
+                    "modified within {} seconds. Threshold: {}",
+                    activity_result["unique_file_count"],
+                    activity_result["time_window_seconds"],
+                    activity_result["threshold"]
+                )
+
+            # Calculate file entropy.
             entropy = calculate_file_entropy(
                 event.src_path,
                 sample_size=self.sample_size
@@ -50,6 +75,7 @@ class FileActivityHandler(FileSystemEventHandler):
                 entropy
             )
 
+            # Generate a high-entropy signal.
             if entropy >= self.entropy_threshold:
                 self.alert_logger.warning(
                     "HIGH ENTROPY SIGNAL: {} | Entropy: {:.4f}",
@@ -80,31 +106,50 @@ class FileActivityHandler(FileSystemEventHandler):
 
 
 def main():
+    # Load application configuration.
     config = load_config()
 
+    # Initialize logging.
     setup_logging()
 
     system_logger = get_logger("system")
     event_logger = get_logger("events")
     alert_logger = get_logger("alerts")
 
+    # Read monitoring configuration.
     watch_paths = config["monitoring"]["watch_paths"]
+
+    # Read entropy configuration.
     sample_size = config["entropy"]["sample_size"]
     entropy_threshold = config["entropy"]["high_entropy_threshold"]
 
+    # Read activity detection configuration.
+    time_window_seconds = config["detection"]["time_window_seconds"]
+    modified_files_threshold = config["detection"]["modified_files_threshold"]
+
+    # Initialize the activity detector.
+    activity_detector = ActivityDetector(
+        time_window_seconds=time_window_seconds,
+        modified_files_threshold=modified_files_threshold
+    )
+
+    # Initialize the filesystem observer.
     observer = Observer()
 
     for watch_path in watch_paths:
         folder = PROJECT_ROOT / watch_path
         folder.mkdir(parents=True, exist_ok=True)
 
+        handler = FileActivityHandler(
+            event_logger,
+            alert_logger,
+            sample_size,
+            entropy_threshold,
+            activity_detector
+        )
+
         observer.schedule(
-            FileActivityHandler(
-                event_logger,
-                alert_logger,
-                sample_size,
-                entropy_threshold
-            ),
+            handler,
             str(folder),
             recursive=True
         )
@@ -115,6 +160,12 @@ def main():
     system_logger.info(
         "Simulation mode: {}",
         config["app"]["simulation_mode"]
+    )
+
+    system_logger.info(
+        "Activity detection: {} distinct files within {} seconds",
+        modified_files_threshold,
+        time_window_seconds
     )
 
     system_logger.info("Press Ctrl+C to stop.")
