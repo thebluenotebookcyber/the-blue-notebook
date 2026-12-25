@@ -16,8 +16,8 @@ The existing seven-lesson sequence has been organised under [Fundamentals](funda
 
 ## Practical work
 
-- [Ubuntu networking fundamentals lab observations](../../../practical-labs/networking/day-01-ubuntu-networking-observations.md)
-- [Network Troubleshooting & Infrastructure Lab](../../../projects/02-network-troubleshooting-infrastructure-lab/README.md)
+- [Ubuntu networking fundamentals lab observations](../../practical-labs/networking/day-01-ubuntu-networking-observations.md)
+- [Network Troubleshooting & Infrastructure Lab](../../projects/02-network-troubleshooting-infrastructure-lab/README.md)
 
 ## Topics to explore next
 
