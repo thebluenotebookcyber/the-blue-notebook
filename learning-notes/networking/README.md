@@ -2,22 +2,29 @@
 
 Start here for networking concepts that support infrastructure troubleshooting, security monitoring, and SOC investigations.
 
-## Existing learning sequence
+## Learn in order
 
-The current seven-lesson sequence is available in [Networking Fundamentals](../../Networking-Fundamentals/):
+The existing seven-lesson sequence has been organised under [Fundamentals](fundamentals/README.md):
 
-1. [Introduction to Computer Networks](../../Networking-Fundamentals/Day-01-Introduction-to-Computer-Networks.md)
-2. [IPv4 Addressing Fundamentals](../../Networking-Fundamentals/Day-02-IPv4-Addressing-Fundamentals.md)
-3. [Subnetting Fundamentals](../../Networking-Fundamentals/Day-03-Subnetting-Fundamentals.md)
-4. [Ethernet, MAC Addresses, and ARP](../../Networking-Fundamentals/Day-04-Ethernet-MAC-Addresses-and-ARP.md)
-5. [DNS Fundamentals](../../Networking-Fundamentals/Day-05-DNS-Fundamentals.md)
-6. [DHCP Fundamentals](../../Networking-Fundamentals/Day-06-DHCP-Fundamentals.md)
-7. [Network Address Translation (NAT)](../../Networking-Fundamentals/Day-07-Network-Address-Translation-NAT-Fundamentals.md)
+1. [Introduction to Computer Networks](fundamentals/Day-01-Introduction-to-Computer-Networks.md)
+2. [IPv4 Addressing Fundamentals](fundamentals/Day-02-IPv4-Addressing-Fundamentals.md)
+3. [Subnetting Fundamentals](fundamentals/Day-03-Subnetting-Fundamentals.md)
+4. [Ethernet, MAC Addresses, and ARP](fundamentals/Day-04-Ethernet-MAC-Addresses-and-ARP.md)
+5. [DNS Fundamentals](fundamentals/Day-05-DNS-Fundamentals.md)
+6. [DHCP Fundamentals](fundamentals/Day-06-DHCP-Fundamentals.md)
+7. [Network Address Translation (NAT)](fundamentals/Day-07-Network-Address-Translation-NAT-Fundamentals.md)
 
-The sequence will be consolidated into this subject area during the next organisation stage. Existing notes remain available at their current paths for now.
+## Practical work
+
+- [Ubuntu networking fundamentals lab observations](../../practical-labs/networking/day-01-ubuntu-networking-observations.md)
+- [Network Troubleshooting & Infrastructure Lab](../../projects/02-network-troubleshooting-infrastructure-lab/README.md)
 
 ## Topics to explore next
 
 TCP and UDP, common ports, routing and switching, firewalls, HTTP/HTTPS, packet capture, and troubleshooting methodology.
 
-**Related:** [Networking interview preparation](../../interview-preparation/networking/README.md) · [Network troubleshooting project](../../projects/02-network-troubleshooting-infrastructure-lab/README.md)
+## Interview preparation
+
+[Networking interview preparation](../../interview-preparation/networking/README.md)
+
+New notes should be added by topic with descriptive filenames and links to related lessons, labs, and interview answers.
