@@ -249,3 +249,87 @@ I started the monitor from the project root with `python -m src.main` and used h
 
 **Answer:**
 The monitor does not yet use the configured time window or modified-file threshold, identify the process responsible for file changes, or calculate a combined threat score. It also has no event debouncing, database, quarantine or response action yet. Entropy checks use only the first configured sample of each modified file, and high entropy can create false positives. These are planned areas for later development, not completed features.
+
+
+## Day 04 – Sliding-window detection and alert deduplication
+
+### 1. What is a sliding time window?
+
+**Answer:**
+A sliding time window is a moving time range that includes only recent events. In RDRS, the current window is 60 seconds. Each time a file modification is recorded, the detector removes records older than that window and analyses the remaining activity. This helps identify bursts of file changes instead of counting every change since the application started.
+
+### 2. Why did you use a deque in the activity detector?
+
+**Answer:**
+I used Python's `collections.deque` to store modification timestamps and file paths in the order they arrive. New records are appended at the end, and expired records are removed from the front with `popleft()`. Since the events are stored in time order, a deque is suitable for maintaining this simple sliding window.
+
+### 3. Why use `time.monotonic()` instead of `time.time()`?
+
+**Answer:**
+The detector needs to measure elapsed time, not display calendar timestamps. `time.monotonic()` moves forward steadily and is not affected by wall-clock changes such as time synchronization. That makes it suitable for checking whether an event is older than the configured 60-second window.
+
+### 4. What is the difference between event count and unique-file count?
+
+**Answer:**
+Event count is the number of modification records in the current window. Unique-file count is the number of distinct file-path strings in that same window. One file can produce multiple modification notifications, so the event count may be higher than the unique-file count. RDRS uses the unique-file count for its current activity threshold to reduce inflation from repeated notifications for the same path.
+
+### 5. How does RDRS count unique files?
+
+**Answer:**
+The detector builds a Python set from the file paths stored in the recent event queue. A set keeps only unique values, so if the same path appears several times, it contributes only once to the unique-file count. The current implementation compares the path strings as received; it does not yet normalize path case or alternate path representations.
+
+### 6. What is the current rapid-file-activity threshold?
+
+**Answer:**
+The current experimental configuration is 20 distinct file paths within 60 seconds. When the count reaches or exceeds 20, the detector marks the activity as suspicious. This is a starting heuristic for the learning project, not a validated ransomware-detection rule.
+
+### 7. Does reaching the threshold prove that ransomware is running?
+
+**Answer:**
+No. It only means that many distinct paths were modified within the configured time window. Legitimate activity such as backups, synchronization, software updates or bulk file operations can produce a similar pattern. The alert should prompt investigation, not be treated as a confirmed ransomware verdict.
+
+### 8. What is the difference between `suspicious` and `alert_triggered`?
+
+**Answer:**
+`suspicious` describes the current detection state: it is true while the unique-file count meets or exceeds the threshold. `alert_triggered` indicates that the current event caused a new threshold crossing and should produce an alert. Separating these values lets RDRS remain in a suspicious state without writing the same warning for every additional file modification.
+
+### 9. How does alert deduplication work in your implementation?
+
+**Answer:**
+The detector maintains an `alert_active` boolean. It triggers an alert only when the activity is suspicious and an alert is not already active. Once the threshold is crossed, further modifications do not produce another rapid-activity warning while the detector remains in that state. The main file handler checks `alert_triggered` before logging the warning.
+
+### 10. When does the alert state reset?
+
+**Answer:**
+The detector recalculates its sliding window when a new modification event is recorded. If expired records are removed and the unique-file count falls below the threshold, the alert state resets. The current implementation is event-driven, so it does not automatically reset during a completely idle period. A future improvement could add scheduled expiry or separate state management for automatic idle-time reset.
+
+### 11. How did you test time-window expiry without waiting in real time?
+
+**Answer:**
+I used pytest's `monkeypatch` to replace the detector module's `time.monotonic()` function with a controlled value. The test advances that value directly, allowing old records to expire deterministically. This makes the test fast and repeatable.
+
+### 12. What do the 13 passing tests cover?
+
+**Answer:**
+The test suite contains six entropy tests and seven activity-detector tests. The activity tests cover event counting, threshold detection, expiry of old records, behaviour below the threshold, repeated modifications to one path, alert deduplication and triggering a new alert after the detector resets. The tests verify these functions, but they do not prove the accuracy of the heuristic against real ransomware.
+
+### 13. How did you verify alert deduplication in the running application?
+
+**Answer:**
+I started RDRS with `python -m src.main` and created 25 harmless synthetic text files in the monitored folder. The live unique-file count increased from 1 to 25. The application logged one rapid-file-modification warning when the count reached 20 and did not log duplicate rapid-activity warnings for files 21 to 25. The alert log confirmed one new warning for that run. The test files had entropy around 4.26 to 4.32, below the configured high-entropy threshold, and were removed after the test.
+
+### 14. Does the rapid-activity detector replace entropy analysis?
+
+**Answer:**
+No. They are separate signals. The activity detector measures how many distinct paths are modified within a time window. Entropy analysis measures how unpredictable the sampled file bytes are. A normal text-file burst can trigger the activity signal without triggering a high-entropy warning. Combining multiple signals may provide better context, but neither signal alone proves ransomware.
+
+### 15. What are the main limitations of the current activity detector?
+
+**Answer:**
+The threshold is experimental and can produce false positives from legitimate bulk file operations. The detector counts exact path strings and does not normalize equivalent paths. It stores every modification record in memory, even when several records refer to the same path. Its alert state resets only when a later modification event causes the count to fall below the threshold; it does not reset automatically while idle. It also does not yet correlate file activity with process metadata, database records, threat scoring or response actions.
+
+### 16. What did you complete on Day 04, and what remains planned?
+
+**Answer:**
+I implemented a sliding-window activity detector, unique-file counting, threshold evaluation and alert deduplication. I integrated it with the Watchdog-based monitor, added seven focused activity-detector tests and passed all 13 tests in the complete suite. I also verified the live behaviour using 25 harmless synthetic files. Process identification, persistent event storage, combined threat scoring, incident response, API, dashboard and reports are still planned features and should not be described as completed.
+
