@@ -7,7 +7,7 @@
 
 - **Learning module:** Introduction to Ethical Hacking & Cybersecurity
 - **Coverage documented:** Concepts studied so far from the first lesson
-- **Current progress:** Hacking, hacker types, authorization and scope, vulnerabilities, remediation, threats, threat actors, risk, and Red Team / Blue Team fundamentals
+- **Current progress:** Hacking, hacker types, authorization and scope, vulnerabilities, remediation, threats, threat actors, risk, Red Team / Blue Team / Purple Team fundamentals, and the relationship between ethical hacking and cybersecurity
 - **Not yet covered here:** Remaining lesson topics and practical exercises will be added as the course progresses.
 
 This page records concepts covered during structured study, alongside additional explanations and examples developed through independent learning. It records what I have studied so far; it does not claim that I have completed a full penetration test or a real-world security assessment.
@@ -463,3 +463,145 @@ Two initial answers needed correction:
 ---
 
 *This section records the concepts studied and the knowledge checks completed. It does not claim that I have conducted a Red Team assessment, operated a SOC or performed a real-world incident response.*
+
+
+---
+
+## 14. Ethical Hacking vs Cybersecurity
+
+Ethical hacking and cybersecurity are closely related, but they do not mean the same thing.
+
+### Cybersecurity
+
+**Cybersecurity** is the broader discipline of protecting systems, networks, applications, devices and data from digital threats. It includes the people, processes and technologies used to prevent attacks, detect suspicious activity, respond to incidents and recover safely.
+
+Examples of cybersecurity work include:
+
+- Monitoring security alerts and investigating incidents.
+- Securing networks, endpoints, servers and cloud environments.
+- Managing vulnerabilities and applying security updates.
+- Protecting identities and controlling access.
+- Developing security policies, awareness programmes and recovery plans.
+- Testing systems to understand whether defenses are effective.
+
+### Ethical hacking
+
+**Ethical hacking** is an authorised security activity in which a tester examines systems for weaknesses and, when permitted, safely attempts to exploit them to understand and demonstrate their impact.
+
+Its purpose is to help the system owner understand security gaps and improve protection. Ethical hacking must follow explicit authorization, the approved scope and the agreed Rules of Engagement.
+
+Examples include:
+
+- Testing a web application for broken access control.
+- Checking whether a permitted test account can access another user's data.
+- Performing an approved penetration test to demonstrate the impact of a vulnerability.
+- Reporting findings with evidence and practical remediation advice.
+
+### How they relate
+
+Cybersecurity is the wider field. Ethical hacking is one specialised activity within it.
+
+A simple way to remember the relationship:
+
+- **Cybersecurity asks:** How do we protect the organisation and manage security risk?
+- **Ethical hacking asks:** What weaknesses could an attacker exploit, and what would the impact be?
+
+Not every cybersecurity professional needs to become a penetration tester. A SOC analyst, incident responder, security engineer, governance specialist or cloud security professional may build a career without performing penetration tests. However, understanding attacker techniques can help many defenders do their jobs more effectively.
+
+Likewise, ethical hacking does not replace the rest of cybersecurity. Finding a weakness is only one part of improving security; organisations must also prioritise, remediate, verify and monitor.
+
+### Vulnerability Assessment vs Penetration Testing
+
+These activities are related but have different emphasis.
+
+| Activity | Main purpose | Typical output |
+|---|---|---|
+| Vulnerability Assessment | Identify, analyse and prioritise security weaknesses. | A list of findings, severity ratings and remediation priorities. |
+| Penetration Testing | Conduct authorised testing to validate whether weaknesses can be exploited and demonstrate their impact. | Evidence-backed findings showing what was tested, what was possible and how to fix it. |
+
+A vulnerability assessment does not normally require exploitation. A penetration test may include controlled exploitation when explicitly permitted. The exact methods depend on the engagement scope and Rules of Engagement.
+
+### Security-control examples from the lesson
+
+Security controls are safeguards used to reduce security risk. The lesson used everyday analogies to make several controls easier to recognise:
+
+| Control | What it does | Example or analogy |
+|---|---|---|
+| Firewall | Filters network traffic according to configured rules. | A wall or checkpoint that controls what can pass through. |
+| Encryption | Transforms readable information (plaintext) into ciphertext so it cannot be understood without the appropriate key. | Turning the contents of a treasure chest into a secret code. |
+| Software updates | Install fixes and improvements, including patches for known security vulnerabilities. | Repairing a known weakness in a door or lock. |
+| Antivirus software | Detects, blocks or helps remove malicious software, depending on its capabilities. | A security guard checking for known threats. |
+| Employee security awareness training | Helps people recognise and respond safely to threats such as phishing and suspicious requests. | Teaching staff how to recognise a deceptive visitor. |
+| Backups | Preserve copies of data so it can be restored after deletion, corruption, ransomware or other loss. | Keeping a separate safe copy of important documents. |
+
+These controls solve different problems and work best in layers. A firewall does not encrypt every file; encryption does not automatically stop malware; antivirus does not replace patching; and backups do not prevent every attack. Security depends on choosing and maintaining controls that address the organisation's risks.
+
+### Encryption in simple terms
+
+- **Plaintext:** The original readable information.
+- **Encryption:** The process that transforms plaintext into an encoded form using a cryptographic algorithm and key.
+- **Ciphertext:** The transformed, unreadable-looking output.
+- **Decryption:** The reverse process, using the appropriate key to recover the original information.
+
+Encryption protects confidentiality when implemented and managed correctly. It does not guarantee that data is safe in every situation: access control, key protection, secure implementation and endpoint security also matter.
+
+### Why employee training matters
+
+Technology alone cannot prevent every security incident. An employee may receive a convincing phishing message, disclose credentials or approve an unexpected request. Security awareness training helps employees recognise warning signs, verify unusual requests and report suspicious activity.
+
+Training is not a replacement for technical controls. It is one layer in a defence-in-depth approach.
+
+### Key takeaways
+
+- Cybersecurity is the broad discipline of protecting systems, networks, applications and data.
+- Ethical hacking is an authorised activity within cybersecurity that tests for weaknesses.
+- Vulnerability Assessment focuses on identifying and prioritising weaknesses; Penetration Testing validates exploitability and impact within an approved scope.
+- Firewalls filter network traffic; encryption protects information confidentiality; updates fix known software issues.
+- Employee awareness is an important security layer because people can be targeted through social engineering.
+- No single security control is enough on its own.
+
+### Concept checks and course quiz review
+
+- [x] Identified finding system weaknesses as the primary focus of ethical hacking.
+- [x] Identified the Red Team as the team that actively tests defenses and reports weaknesses.
+- [x] Identified protecting systems and responding defensively as the Blue Team's core responsibility.
+- [x] Explained that regular software updates help fix security holes and vulnerabilities.
+- [x] Matched the firewall analogy to a wall or barrier controlling what can pass.
+- [x] Matched turning treasure chest contents into a secret code to encryption.
+- [x] Identified employee security awareness training as the intended answer for an important measure to improve overall security.
+
+**Quiz reflection:** I initially selected regular software updates for the final question. The course marked that answer incorrect; the intended answer was employee security awareness training. Updates remain important because they patch software weaknesses, while training helps people recognise and respond to threats. The two controls address different risks.
+
+### Interview preparation — questions with answers
+
+#### Q19. What is the difference between cybersecurity and ethical hacking?
+
+**Answer:** Cybersecurity is the broad discipline of protecting systems, networks, applications and data from threats. Ethical hacking is an authorised activity within that field that tests systems for weaknesses and may safely demonstrate their impact. Cybersecurity includes many roles that do not involve penetration testing.
+
+#### Q20. What is the difference between a Vulnerability Assessment and a Penetration Test?
+
+**Answer:** A Vulnerability Assessment identifies, analyses and prioritises weaknesses. A Penetration Test goes further by conducting authorised testing to validate whether weaknesses can be exploited and to demonstrate their potential impact. The permitted methods must be defined by the engagement scope.
+
+#### Q21. Why are software updates important for security?
+
+**Answer:** Software updates can include security patches that fix known vulnerabilities, along with stability and functionality improvements. Applying updates reduces exposure to flaws that attackers may otherwise exploit. Organisations should also verify that updates were installed correctly and assess compatibility and operational risk.
+
+#### Q22. What is encryption?
+
+**Answer:** Encryption transforms readable data, called plaintext, into ciphertext using a cryptographic algorithm and key. Someone with the appropriate key can decrypt the ciphertext and recover the original information. Encryption helps protect confidentiality, but key management and access controls are also important.
+
+#### Q23. Why is employee security awareness training important?
+
+**Answer:** Employees may be targeted through phishing, impersonation and other social-engineering techniques. Training helps them recognise suspicious messages and requests, handle information safely and report possible incidents. It complements technical controls rather than replacing them.
+
+#### Q24. Does one security control provide complete protection?
+
+**Answer:** No. Different controls address different risks. For example, a firewall filters network traffic, encryption protects data confidentiality, software updates fix known flaws, and backups support recovery. Organisations use multiple layers of preventive, detective and recovery controls to reduce risk.
+
+### Practical work and evidence
+
+This lesson was completed through course material, discussion and a multiple-choice knowledge check. No live target was tested and no security control was deployed as part of this lesson. Practical demonstrations will be documented separately only after they are actually performed in an owned lab or explicitly authorised environment.
+
+---
+
+*This section records the concepts studied and the course quiz review. It does not claim professional penetration-testing experience or real-world security operations experience.*

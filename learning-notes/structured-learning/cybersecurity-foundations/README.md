@@ -8,7 +8,7 @@ The collection is maintained as part of The Blue Notebook. Progress is recorded 
 
 | Module | Notes | Status |
 |---|---|---|
-| 01 — Introduction to Ethical Hacking & Cybersecurity | [Read learning notes](01-introduction-to-ethical-hacking.md) | In progress |
+| 01 — Introduction to Ethical Hacking & Cybersecurity | [Read learning notes](01-introduction-to-ethical-hacking.md) | In progress — lessons covered through Ethical Hacking vs Cybersecurity |
 
 ## How to use this collection
 
