@@ -11,6 +11,7 @@ The collection is maintained as part of The Blue Notebook. Progress is recorded 
 | 01 — Introduction to Ethical Hacking & Cybersecurity | [Read learning notes](01-introduction-to-ethical-hacking.md) | In progress |
 | 02 — Phases of Hacking | [Read learning notes](02-phases-of-hacking.md) | Completed |
 | 03 — Network Attacks | [Read learning notes](03-network-attacks.md) | Completed |
+| 04 — Physical Attacks & Wireless Attacks | [Read learning notes](04-physical-and-wireless-attacks.md) | Physical attacks completed; wireless pending |
 
 ## How to use this collection
 
