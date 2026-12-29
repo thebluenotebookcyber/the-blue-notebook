@@ -62,6 +62,8 @@ python -m pytest -v
 │   ├── database/
 │   ├── detectors/
 │   │   └── activity_detector.py
+│   ├── monitoring/
+│   │   └── process_monitor.py
 │   └── reports/
 ├── data/
 ├── docs/
@@ -74,7 +76,8 @@ python -m pytest -v
 │   └── main.py
 ├── tests/
 │   ├── test_activity_detector.py
-│   └── test_entropy.py
+│   ├── test_entropy.py
+│   └── test_process_monitor.py
 ├── config.yaml
 ├── .gitignore
 ├── README.md
