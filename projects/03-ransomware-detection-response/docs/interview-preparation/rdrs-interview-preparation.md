@@ -333,3 +333,87 @@ The threshold is experimental and can produce false positives from legitimate bu
 **Answer:**
 I implemented a sliding-window activity detector, unique-file counting, threshold evaluation and alert deduplication. I integrated it with the Watchdog-based monitor, added seven focused activity-detector tests and passed all 13 tests in the complete suite. I also verified the live behaviour using 25 harmless synthetic files. Process identification, persistent event storage, combined threat scoring, incident response, API, dashboard and reports are still planned features and should not be described as completed.
 
+
+
+## Day 05 – Process monitoring and metadata collection
+
+### 1. What is the difference between a program and a process?
+
+**Answer:**
+A program is a set of instructions stored on disk, usually as an executable. A process is a running instance of that program. For example, `chrome.exe` is the executable, while each running Chrome process is an active instance managed by the operating system.
+
+### 2. What is a PID?
+
+**Answer:**
+PID stands for Process ID. It is a numeric identifier assigned to a running process by the operating system. It helps identify and inspect a process while it is running, but it is not a permanent identity because the operating system can reuse PIDs after processes exit.
+
+### 3. What is a PPID, and why is it useful?
+
+**Answer:**
+PPID stands for Parent Process ID. It identifies the process's reported parent. Parent-child relationships help build a process tree and provide context about how a process may have been launched. A process relationship is an investigation clue, not proof of malicious activity.
+
+### 4. Why can one application have multiple processes?
+
+**Answer:**
+Applications such as Chrome and Visual Studio Code use multiple processes to separate tasks. This can improve stability, isolation and resource management. Multiple processes with the same executable name are not automatically suspicious.
+
+### 5. What is psutil?
+
+**Answer:**
+psutil is a Python library for retrieving information about running processes and system resource usage. RDRS uses it to enumerate processes and collect selected metadata such as PID, PPID, name, executable path, username, creation time and memory information.
+
+### 6. Why did you use psutil.process_iter()?
+
+**Answer:**
+I used `psutil.process_iter()` to iterate over running processes and request only the attributes needed by the collector. This provides a straightforward way to build process records without manually querying each process through separate operating-system commands.
+
+### 7. What process fields does RDRS currently collect?
+
+**Answer:**
+The collector returns `pid`, `ppid`, `name`, `executable`, `username`, `create_time` and `memory_rss`. The RSS value comes from psutil's `memory_info().rss` and is stored in bytes. The collector does not currently request command-line arguments.
+
+### 8. What is RSS memory?
+
+**Answer:**
+RSS means Resident Set Size. It represents the physical memory currently resident for a process. psutil returns this value in bytes. It can be converted to MiB by dividing by 1,048,576. A high RSS value alone does not prove that a process is malicious.
+
+### 9. Why does the collector handle NoSuchProcess and AccessDenied?
+
+**Answer:**
+A process can exit while enumeration is taking place, which can raise `psutil.NoSuchProcess`. The current user may also lack permission to inspect a process, causing `psutil.AccessDenied`. The collector catches these expected conditions and skips the affected record instead of allowing the entire snapshot to fail.
+
+### 10. Why does the collector also handle ZombieProcess?
+
+**Answer:**
+psutil can raise `ZombieProcess` when a process is in a zombie state on systems that expose that condition. The collector handles it alongside process-disappearance and access errors so one unusual process state does not interrupt collection.
+
+### 11. Why collect a process creation timestamp?
+
+**Answer:**
+PIDs can be reused after a process exits. A creation timestamp adds context about which process instance was observed. A combination such as PID and creation time can be a stronger process-instance reference than PID alone. RDRS currently stores these as separate fields and does not yet generate a combined identity key.
+
+### 12. Why does RDRS not collect command-line arguments?
+
+**Answer:**
+Command-line arguments can contain sensitive information such as passwords, tokens or API keys. The current collector avoids requesting them to reduce unnecessary exposure of secrets. If command-line telemetry is added later, it should include appropriate access controls and redaction.
+
+### 13. Is RDRS continuously monitoring processes?
+
+**Answer:**
+No. The current implementation collects one process snapshot when the application starts. It logs the number of collected processes and the snapshot timestamp. It does not refresh the snapshot periodically or detect process starts and exits over time.
+
+### 14. Does the process snapshot identify which process modified a file?
+
+**Answer:**
+No. The snapshot lists processes that were running at startup, but it does not link a process to a specific filesystem event. If RDRS observes a burst of modified files, the current snapshot cannot prove which process caused those changes. File-to-process attribution would require additional process/file event telemetry and a correlation design.
+
+### 15. What do the four process-monitor tests verify?
+
+**Answer:**
+The tests check that the collector returns a list, that records contain the expected metadata fields, that RSS is either `None` or an integer, and that an empty process iterator returns an empty list. They verify basic collector behaviour and output structure, not malware detection accuracy or file-to-process attribution.
+
+### 16. What did you complete on Day 05, and what remains planned?
+
+**Answer:**
+I installed and verified psutil, learned how to inspect process information in PowerShell and Python, created `app/monitoring/process_monitor.py`, and integrated a one-time process snapshot into application startup. I added four process-monitor tests and passed all 17 tests in the complete suite. Persistent process storage, periodic refresh, process start/stop monitoring, file-to-process attribution, combined threat scoring and incident response remain future work.
+
