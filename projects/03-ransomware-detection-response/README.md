@@ -14,6 +14,7 @@ The Watchdog-based monitor in `src/main.py` currently:
 - Records file creation, modification, deletion and rename/move events.
 - Calculates Shannon entropy for modified files using a configured sample.
 - Routes system, event, alert and error messages through Loguru.
+- Collects a one-time startup snapshot of process metadata with psutil and logs the process count and collection timestamp.
 - Handles rapid file activity using a sliding time window.
 - Counts distinct file-path strings rather than treating every modification notification as a separate file.
 - Suppresses repeated rapid-activity alerts while the detector remains in the same suspicious state.
@@ -38,7 +39,7 @@ The current test suite includes:
 - `tests/test_entropy.py` — six entropy tests.
 - `tests/test_activity_detector.py` — seven activity-detector tests.
 
-Latest test result: **13 passed**.
+Latest test result: **17 passed** (6 entropy, 7 activity-detector and 4 process-monitor tests).
 
 Run the tests from the project root:
 
@@ -122,8 +123,8 @@ Press `Ctrl+C` to stop the monitor.
 
 The following capabilities remain planned or under development:
 
-- Process metadata collection.
-- SQLite storage for events, processes, alerts and incidents.
+- Periodic process-snapshot refresh and process start/stop monitoring.
+- SQLite storage for filesystem events, process snapshots, alerts and incidents.
 - Combined detection logic and weighted threat scoring.
 - Safe evidence handling and simulation-first response workflows.
 - REST API.
@@ -140,6 +141,9 @@ Only features that have been implemented and tested should be described as compl
 - [RDRS interview preparation](docs/interview-preparation/rdrs-interview-preparation.md) – cumulative project and technical interview questions with written answers.
 
 ### Latest development entries
+
+- [Day 05 – Process monitoring and metadata collection](docs/daily-journal/day-05-process-monitoring-and-metadata.md)
+- [Day 05 – Processes, PIDs and psutil learning notes](docs/learning-notes/day-05-processes-pids-and-psutil.md)
 
 - [Day 03 – Phase 1 integration](docs/daily-journal/day-03-phase-1-integration.md)
 - [Day 04 – Sliding-window detection and alert deduplication](docs/daily-journal/day-04-sliding-window-detection.md)
