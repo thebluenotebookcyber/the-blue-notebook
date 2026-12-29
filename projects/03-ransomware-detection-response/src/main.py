@@ -9,6 +9,7 @@ from app.core.config import load_config
 from app.core.entropy import calculate_file_entropy
 from app.core.logger import setup_logging, get_logger
 from app.detectors.activity_detector import ActivityDetector
+from app.monitoring.process_monitor import ProcessMonitor
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -115,6 +116,22 @@ def main():
     system_logger = get_logger("system")
     event_logger = get_logger("events")
     alert_logger = get_logger("alerts")
+
+        # Collect a snapshot of running processes.
+    process_snapshot = ProcessMonitor.collect_processes()
+
+    # Record when the snapshot was collected.
+    process_snapshot_timestamp = time.time()
+
+    system_logger.info(
+        "Process snapshot collected: {} processes",
+        len(process_snapshot)
+    )
+
+    system_logger.info(
+        "Process snapshot timestamp: {:.3f}",
+        process_snapshot_timestamp
+    )
 
     # Read monitoring configuration.
     watch_paths = config["monitoring"]["watch_paths"]
