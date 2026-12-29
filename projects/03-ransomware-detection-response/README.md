@@ -6,7 +6,7 @@ The project is being built in small, testable stages. Testing uses harmless samp
 
 ## Current status
 
-### File monitoring and Phase 1 foundation — integrated
+### File monitoring, behavioural detection and process snapshot — integrated
 
 The Watchdog-based monitor in `src/main.py` currently:
 
@@ -38,6 +38,7 @@ The current test suite includes:
 
 - `tests/test_entropy.py` — six entropy tests.
 - `tests/test_activity_detector.py` — seven activity-detector tests.
+- `tests/test_process_monitor.py` — four process-monitor tests.
 
 Latest test result: **17 passed** (6 entropy, 7 activity-detector and 4 process-monitor tests).
 
