@@ -13,3 +13,6 @@ entropy:
 detection:
   time_window_seconds: 60
   modified_files_threshold: 20
+
+correlation:
+  time_window_seconds: 15

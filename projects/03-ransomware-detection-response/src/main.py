@@ -1,5 +1,6 @@
 
 from pathlib import Path
+from threading import Lock
 import time
 
 from watchdog.events import FileSystemEventHandler
@@ -8,14 +9,43 @@ from watchdog.observers import Observer
 from app.core.config import load_config
 from app.core.entropy import calculate_file_entropy
 from app.core.logger import setup_logging, get_logger
+
 from app.detectors.activity_detector import ActivityDetector
+from app.detectors.cpu_analyzer import CPUBehaviourAnalyzer
+from app.detectors.event_correlator import EventCorrelator
+
 from app.monitoring.process_monitor import ProcessMonitor
 from app.monitoring.process_tracker import ProcessTracker
 from app.monitoring.cpu_monitor import CPUProcessMonitor
-from app.detectors.cpu_analyzer import CPUBehaviourAnalyzer
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def submit_correlation_event(
+    correlator,
+    correlation_lock,
+    event,
+    alert_logger
+):
+    """Submit an event and log any resulting correlation alerts."""
+
+    with correlation_lock:
+        correlated_signals = correlator.add_event(event)
+
+    for signal in correlated_signals:
+        alert_logger.warning(
+            "CORRELATED SUSPICIOUS ACTIVITY: PID: {} | "
+            "Average CPU: {} | Unique files: {} | "
+            "Correlation window: {} seconds | "
+            "File attribution: {} | Evidence: {}",
+            signal["pid"],
+            signal["average_cpu_percent"],
+            signal["unique_file_count"],
+            signal["correlation_window_seconds"],
+            signal["file_activity_attribution"],
+            signal["evidence"]
+        )
 
 
 class FileActivityHandler(FileSystemEventHandler):
@@ -26,13 +56,17 @@ class FileActivityHandler(FileSystemEventHandler):
         alert_logger,
         sample_size,
         entropy_threshold,
-        activity_detector
+        activity_detector,
+        event_correlator,
+        correlation_lock
     ):
         self.event_logger = event_logger
         self.alert_logger = alert_logger
         self.sample_size = sample_size
         self.entropy_threshold = entropy_threshold
         self.activity_detector = activity_detector
+        self.event_correlator = event_correlator
+        self.correlation_lock = correlation_lock
 
     def on_created(self, event):
         if not event.is_directory:
@@ -51,6 +85,20 @@ class FileActivityHandler(FileSystemEventHandler):
                 event.src_path
             )
 
+            # Forward suspicious file activity to event correlation.
+            if activity_result["suspicious"]:
+                submit_correlation_event(
+                    self.event_correlator,
+                    self.correlation_lock,
+                    {
+                        "event_type": "RAPID_FILE_MODIFICATION",
+                        "unique_file_count": activity_result["unique_file_count"],
+                        "timestamp": time.monotonic()
+                    },
+                    self.alert_logger
+                )
+
+            # Log file activity.
             self.event_logger.info(
                 "FILE ACTIVITY: {} | Unique files in window: {}",
                 event.src_path,
@@ -87,15 +135,16 @@ class FileActivityHandler(FileSystemEventHandler):
                     entropy
                 )
 
-        except (OSError, ValueError):
-            get_logger("errors").exception(
-                "Could not analyse file: {}",
-                event.src_path
+        except (OSError, ValueError) as error:
+            self.event_logger.error(
+                "FILE MONITORING ERROR: {} | {}",
+                event.src_path,
+                error
             )
 
     def on_deleted(self, event):
         if not event.is_directory:
-            self.event_logger.warning(
+            self.alert_logger.warning(
                 "FILE DELETED: {}",
                 event.src_path
             )
@@ -110,6 +159,7 @@ class FileActivityHandler(FileSystemEventHandler):
 
 
 def main():
+
     # Load application configuration.
     config = load_config()
 
@@ -120,9 +170,24 @@ def main():
     event_logger = get_logger("events")
     alert_logger = get_logger("alerts")
 
+    # Initialize event correlation.
+    correlation_window = config["correlation"]["time_window_seconds"]
+
+    event_correlator = EventCorrelator(
+        time_window_seconds=correlation_window
+    )
+
+    correlation_lock = Lock()
+
+    system_logger.info(
+        "Event correlation enabled: {} seconds",
+        correlation_window
+    )
+
     # Initialize process lifecycle tracking.
     process_tracker = ProcessTracker()
-      # Initialize CPU process monitoring.
+
+    # Initialize CPU process monitoring.
     cpu_monitor = CPUProcessMonitor()
 
     # Initialize CPU behaviour analysis.
@@ -193,7 +258,9 @@ def main():
             alert_logger,
             sample_size,
             entropy_threshold,
-            activity_detector
+            activity_detector,
+            event_correlator,
+            correlation_lock
         )
 
         observer.schedule(
@@ -266,6 +333,21 @@ def main():
                                 process["username"]
                             )
 
+                            # Forward new process activity to correlation.
+                            submit_correlation_event(
+                                event_correlator,
+                                correlation_lock,
+                                {
+                                    "event_type": "PROCESS_STARTED",
+                                    "process": {
+                                        "pid": process["pid"],
+                                        "create_time": process["create_time"]
+                                    },
+                                    "timestamp": time.monotonic()
+                                },
+                                alert_logger
+                            )
+
                         elif event_type == "PROCESS_MISSING":
                             event_logger.info(
                                 "PROCESS MISSING: PID: {} | Name: {} | "
@@ -275,7 +357,6 @@ def main():
                                 process["executable"]
                             )
 
-           
             # Poll CPU usage at the configured interval.
             if current_time - last_cpu_poll >= cpu_poll_interval:
                 last_cpu_poll = current_time
@@ -314,6 +395,19 @@ def main():
                         signal["sustained_duration"]
                     )
 
+                    # Forward sustained high CPU activity to correlation.
+                    submit_correlation_event(
+                        event_correlator,
+                        correlation_lock,
+                        {
+                            "event_type": "SUSTAINED_HIGH_CPU",
+                            "pid": signal["pid"],
+                            "create_time": signal["create_time"],
+                            "average_cpu_percent": signal["average_cpu_percent"],
+                            "timestamp": time.monotonic()
+                        },
+                        alert_logger
+                    )
 
             time.sleep(0.1)
 
