@@ -797,3 +797,145 @@ RDRS would need process-aware file-operation telemetry that records the process 
 **Answer:**
 
 I committed the event correlator, correlation configuration, main application integration, correlation tests and controlled live validation tool. The commit was 14968fe with the message "Add multi-signal event correlation and live validation". Git confirmed that main was pushed successfully to origin/main.
+
+
+
+## Day 10 – Alert enrichment, risk scoring and investigation context
+
+### 1. What is alert enrichment in RDRS?
+
+**Answer:**
+
+Alert enrichment is the process of adding useful context to an alert after event correlation. In RDRS, the AlertEnricher adds a unique alert ID, risk score, severity, risk factors, an evidence summary, investigation recommendations and process-related context. This makes the alert easier to investigate without changing the underlying evidence or claiming that suspicious activity is confirmed ransomware.
+
+### 2. What is the difference between event correlation and alert enrichment?
+
+**Answer:**
+
+Event correlation checks whether separate observations belong together within the configured time window. In Day 09, RDRS correlated process start, sustained high CPU and rapid file modification. Alert enrichment happens after correlation and adds a score, severity, explanation and recommended investigation steps. Correlation identifies the combined pattern; enrichment makes the resulting alert more informative.
+
+### 3. Why did you add risk scoring?
+
+**Answer:**
+
+Risk scoring helps prioritise alerts for investigation. Different levels of CPU behaviour and file activity contribute different point values, so an analyst can see which configured signals influenced the alert's priority. The score is a rule-based investigation-priority indicator, not a probability that ransomware is present.
+
+### 4. Does a risk score of 70/100 mean there is a 70% chance of ransomware?
+
+**Answer:**
+
+No. The score is calculated by adding configured points for observed CPU and file activity. It is not statistically calibrated and does not represent a probability or confidence percentage. A score of 70 means the configured rules assigned 70 points to the evidence. It does not mean ransomware has a 70% likelihood.
+
+### 5. Which signals contribute points to the Day 10 risk score?
+
+**Answer:**
+
+The current scoring model assigns points based on average CPU usage and the number of unique modified files. The process-start event is required context for correlation, but it does not add points because starting a process is normal operating-system behaviour and should not increase risk by itself.
+
+### 6. What are the current CPU risk-scoring thresholds?
+
+**Answer:**
+
+The configurable CPU rules assign 20 points at or above 80%, 35 points at or above 90%, and 50 points at or above 95%. The implementation checks the critical threshold first, followed by high and moderate, so only the highest applicable point value is returned. These are experimental lab settings, not validated production thresholds.
+
+### 7. What are the current file-activity risk-scoring thresholds?
+
+**Answer:**
+
+The file-activity rules assign 20 points for at least 20 unique modified files, 35 points for at least 40, and 50 points for at least 100. The count represents unique file paths reported by the activity detector, not the total number of filesystem callbacks. These values are configurable and require broader validation.
+
+### 8. How is the combined risk score calculated?
+
+**Answer:**
+
+RDRS adds the CPU points and file-activity points. For example, if CPU usage contributes 50 points and 20 unique modified files contribute 20 points, the total is 70. The current configuration has a maximum of 50 points from each signal, so the intended score range is 0 to 100.
+
+### 9. How does RDRS classify severity?
+
+**Answer:**
+
+The configured severity minimums are 40 for LOW, 60 for MEDIUM and 80 for HIGH. The implementation checks HIGH first, then MEDIUM, and otherwise returns LOW. Therefore, scores below 40 are also returned as LOW by the current code, even though 40 is the configured LOW minimum. I would describe the actual implementation accurately rather than claim it has a separate informational severity.
+
+### 10. Why are the scoring rules stored in config.yaml?
+
+**Answer:**
+
+Keeping thresholds and point values in config.yaml separates policy settings from the scoring implementation. It makes the rules easier to inspect, adjust and test. It also avoids hardcoding every threshold inside the Python logic. The values still need validation before they are used in a production environment.
+
+### 11. Why can a per-process CPU measurement exceed 100%?
+
+**Answer:**
+
+Per-process CPU usage can exceed 100% when a process uses more than one logical CPU core. It is not the same measurement as system-wide CPU utilisation. During Day 10 validation, the controlled process reported approximately 100.60%, which is possible for a multi-core process measurement.
+
+### 12. What information does an enriched RDRS alert contain?
+
+**Answer:**
+
+It contains a unique alert ID, risk score, severity, risk factors, evidence summary, investigation recommendations and investigation context. The context includes the PID, process creation time, file-attribution status and correlation window. The original correlated alert fields are preserved as well.
+
+### 13. Why did you include risk factors in the alert?
+
+**Answer:**
+
+Risk factors explain how the score was calculated. Instead of showing only a number, the alert identifies which CPU measurement and file count contributed points. This makes the score more transparent and helps an analyst understand why the alert received its severity.
+
+### 14. What investigation recommendations does the enricher provide?
+
+**Answer:**
+
+The current recommendations include inspecting the process identity, executable path and command line; reviewing endpoint telemetry; examining the modified-file timeline; checking whether the activity matches an authorised workload; and verifying whether the file activity is related to the process. These are guidance for an analyst, not automated response actions.
+
+### 15. Why does the enriched alert preserve NOT_ATTRIBUTED_TO_PROCESS?
+
+**Answer:**
+
+The file watcher observes file modifications in the monitored directory but does not identify the process responsible for each modification. RDRS can correlate file activity in time with a process and its CPU signal, but it cannot prove that the process modified those files. Keeping NOT_ATTRIBUTED_TO_PROCESS makes that limitation explicit and avoids claiming unsupported attribution.
+
+### 16. Why does the AlertEnricher validate its input?
+
+**Answer:**
+
+The scoring logic expects a dictionary containing a valid finite CPU measurement and a non-negative integer file count. It rejects missing, negative, boolean, string, NaN and infinite CPU values, as well as invalid file counts. This prevents malformed telemetry from producing misleading scores or unexpected runtime behaviour. Booleans are explicitly rejected because Python treats bool as a subclass of int.
+
+### 17. How did you test the AlertEnricher?
+
+**Answer:**
+
+I added 19 dedicated tests in tests/test_alert_enricher.py. They cover combined scoring, severity classification, configurable thresholds, process-start context without points, preservation of original alert fields, unique IDs, risk factors, investigation recommendations, attribution context and invalid input handling.
+
+### 18. What did the Day 10 controlled live validation demonstrate?
+
+**Answer:**
+
+I ran a harmless workload while the RDRS application monitored the configured directory. The application correlated process-start, sustained high-CPU and rapid file-modification signals, then enriched the resulting alert. The live alert had ID 45f4361e6776, PID 3564, average CPU of approximately 100.60%, 20 unique modified files, a risk score of 70/100 and MEDIUM severity. It also included investigation recommendations and retained NOT_ATTRIBUTED_TO_PROCESS. This validated the integrated pipeline under the tested conditions, not detection of actual ransomware.
+
+### 19. What were the automated test results after Day 10?
+
+**Answer:**
+
+The dedicated alert-enrichment tests passed 19 out of 19, and the complete project regression suite passed 78 tests. The automated tests validate component and regression behaviour. The controlled workload was a separate live integration test.
+
+### 20. Does a MEDIUM enriched alert mean the activity is malicious?
+
+**Answer:**
+
+No. It means the configured rules assigned a score in the MEDIUM range. Legitimate applications can produce high CPU usage and modify many files. An analyst must review process context, endpoint telemetry, file timelines and whether the activity is authorised before reaching a verdict.
+
+### 21. What is the difference between a risk score and severity?
+
+**Answer:**
+
+The risk score is the numerical total produced by the configured scoring rules. Severity is the category assigned to that score using configured boundaries, such as LOW, MEDIUM or HIGH. The score shows the point total; severity provides a simpler priority label. Neither is a probability or a confirmed malware verdict.
+
+### 22. What are the main limitations of the Day 10 scoring model?
+
+**Answer:**
+
+The thresholds and point weights are experimental and have not been calibrated against a labelled dataset. CPU and rapid file activity can occur in legitimate workloads, and the file watcher does not attribute modifications to a process. The score is not a probability and the system does not independently confirm ransomware execution. More diverse benign workload testing, richer telemetry and score calibration would be needed before considering production use.
+
+### 23. What did you complete on Day 10?
+
+**Answer:**
+
+I implemented configurable risk scoring and alert enrichment, integrated it into the existing event-correlation flow, added evidence summaries and investigation recommendations, and validated input handling. I created a harmless controlled workload and observed a live MEDIUM alert with a score of 70/100. The dedicated enrichment tests passed 19 out of 19 and the full regression suite passed 78 tests. The implementation was committed as 593f1c3 and pushed to the repository's main branch.
