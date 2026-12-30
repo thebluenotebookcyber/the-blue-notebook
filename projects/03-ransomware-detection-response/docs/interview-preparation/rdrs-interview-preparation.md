@@ -511,3 +511,111 @@ No. The current implementation observes process snapshot differences separately 
 **Answer:**
 I implemented snapshot comparison with ProcessTracker, added PID and creation-time identity, handled incomplete snapshots, integrated approximately one-second polling into main.py and logged newly observed and missing processes. The tracker tests passed 8 out of 8, the full suite passed 28 tests, and a live Windows run produced process lifecycle log entries. Event-log ingestion, configurable polling, persistent lifecycle-event storage and file-to-process attribution remain future improvements.
 
+
+
+## Day 07 – Process behaviour analysis and CPU monitoring
+
+### 1. Why did you add CPU monitoring to RDRS?
+
+**Answer:**
+CPU usage can provide process-behaviour context during an investigation. Some suspicious workloads may consume sustained CPU resources, so RDRS now collects per-process CPU measurements and checks for sustained high usage. CPU is only an indicator: legitimate applications can also use high CPU, and a high reading alone does not prove ransomware.
+
+### 2. What is the difference between system-wide CPU usage and per-process CPU usage?
+
+**Answer:**
+System-wide CPU usage describes processor utilization across the system, while per-process CPU usage estimates the processor time attributed to an individual process. A process can report more than 100% when it uses multiple CPU cores. That does not automatically mean the measurement is invalid.
+
+### 3. Why does the first call to psutil's process cpu_percent() not provide a useful reading?
+
+**Answer:**
+With non-blocking sampling using interval=None, the first call initializes the measurement baseline. A later call calculates CPU usage over the elapsed time since the previous measurement. RDRS therefore initializes a measurement for a newly observed process and uses subsequent calls to collect readings.
+
+### 4. Why did you use interval=None?
+
+**Answer:**
+It allows CPU measurements to be collected without blocking the main monitoring loop for a specified sampling duration. RDRS polls approximately once per second and uses successive measurements to evaluate CPU behaviour.
+
+### 5. Why does the CPU monitor identify processes using PID and create_time?
+
+**Answer:**
+Operating systems can reuse PIDs after a process exits. Using the pair (PID, create_time) helps distinguish different process instances that may have used the same PID. This prevents CPU history from one process instance being incorrectly associated with another.
+
+### 6. What information does CPUProcessMonitor collect?
+
+**Answer:**
+The CPU monitor enumerates processes with psutil and collects the PID, process creation time, process name and CPU percentage. It returns the available samples along with a skipped-process count and a completeness indicator. It also retains process objects so later non-blocking CPU measurements can use successive samples.
+
+### 7. What does an incomplete CPU collection mean?
+
+**Answer:**
+It means one or more processes could not be measured, for example because access was denied or a process exited during collection. It does not mean every collected sample is invalid. The main application logs the incomplete-collection warning and still evaluates the valid measurements, while making the skipped-process count visible.
+
+### 8. Why does RDRS exclude PID 0 from CPU analysis on Windows?
+
+**Answer:**
+PID 0 represents the Windows System Idle Process. Its CPU percentage represents idle processor time rather than an ordinary application consuming CPU. Including it in normal process behaviour analysis could create misleading signals, so the integration excludes PID 0.
+
+### 9. What does CPUBehaviourAnalyzer do?
+
+**Answer:**
+It maintains a separate CPU measurement history for each process instance. It checks whether measurements remain at or above the configured threshold for the required observation duration. If the condition is met, it emits a SUSTAINED_HIGH_CPU signal containing the process identity, threshold, duration and average CPU measurement.
+
+### 10. What CPU thresholds are currently configured in the application?
+
+**Answer:**
+The current experimental application settings are an 80% CPU threshold, a 10-second sustained duration and a maximum sample gap of 2 seconds. These are lab values used to exercise the logic. They are not validated production thresholds or universal indicators of ransomware.
+
+### 11. Why is one high CPU reading insufficient to trigger a sustained CPU signal?
+
+**Answer:**
+A short spike can be caused by normal activity such as compiling software, rendering media or installing updates. The analyzer requires observations spanning the configured duration and checks the measurements in that observation window. This reduces the chance of treating a temporary spike as sustained behaviour.
+
+### 12. How does the analyzer handle sampling gaps?
+
+**Answer:**
+It compares the current observation timestamp with the previous timestamp for that process instance. If the gap exceeds the configured maximum sample gap, it clears the previous sustained observation and resets the active alert state. This prevents widely separated measurements from being treated as a continuous observation.
+
+### 13. How does CPU alert deduplication work?
+
+**Answer:**
+The analyzer keeps an active-alert set keyed by process identity. Once it emits a sustained CPU signal for a process instance, it does not emit the same signal again while that condition remains active. A below-threshold measurement or a qualifying sampling gap clears the active state so a later sustained condition can generate a new signal.
+
+### 14. What happens when CPU usage falls below the configured threshold?
+
+**Answer:**
+The analyzer clears that process instance's current CPU history and active-alert state. It does not generate a recovery alert in the current implementation. If high CPU is observed again for the required duration, a new sustained CPU signal can be emitted.
+
+### 15. Does sustained high CPU prove that a process is ransomware?
+
+**Answer:**
+No. Many legitimate applications can consume high CPU for extended periods. The signal is an investigative clue, not a malware verdict. It should be considered alongside other evidence such as rapid file modifications, high entropy in modified files and process context.
+
+### 16. How is CPU monitoring integrated into the RDRS application?
+
+**Answer:**
+In main.py, I initialize CPUProcessMonitor and CPUBehaviourAnalyzer and poll CPU measurements approximately once per second inside the existing main monitoring loop. I exclude Windows PID 0, log incomplete collection warnings, evaluate available samples and write new sustained CPU signals through the alert logger. The integration does not automatically terminate processes.
+
+### 17. How did you test the CPU components?
+
+**Answer:**
+I added four tests for CPUProcessMonitor and eleven tests for CPUBehaviourAnalyzer. The analyzer tests cover temporary spikes, sustained high CPU, below-threshold measurements, separate process histories, PID reuse, invalid configuration, negative readings, duplicate-alert suppression, sampling gaps, recovery and duplicate timestamps. All 15 CPU-focused tests passed.
+
+### 18. What were the full project test results after CPU integration?
+
+**Answer:**
+The full pytest suite passed all 43 tests: seven activity-detector tests, eleven CPU-analyzer tests, four CPU-monitor tests, six entropy tests, seven process-monitor tests and eight process-tracker tests. The full suite was run after the main application integration.
+
+### 19. What did the live application validation demonstrate?
+
+**Answer:**
+I ran the application on Windows using python -m src.main. The final validation run collected an initial process snapshot of 296 processes, started filesystem monitoring and continued process lifecycle monitoring. CPU monitoring ran without a reported runtime error, and the application shut down cleanly with Ctrl+C. No sustained CPU alert appeared during normal use. I have not yet demonstrated an end-to-end CPU alert using a controlled high-CPU workload.
+
+### 20. What are the current limitations of CPU monitoring in RDRS?
+
+**Answer:**
+The thresholds are experimental, polling can miss short-lived behaviour, and CPU usage is not proof of malicious activity. The CPU signal is not yet correlated with a specific file modification or combined with the existing entropy and file-activity signals into a validated detection rule. The complete application still needs a controlled end-to-end test that produces and logs a sustained CPU alert.
+
+### 21. What did you complete on Day 07?
+
+**Answer:**
+I implemented per-process CPU collection, process-instance tracking, sustained CPU behaviour analysis, sampling-gap validation and alert deduplication. I integrated the components into the existing monitoring loop, excluded Windows System Idle Process from CPU analysis and handled partial collections by evaluating valid samples. The CPU-focused tests passed 15 out of 15, the complete project suite passed 43 out of 43, and the application completed a normal live run with clean shutdown. Controlled end-to-end high-CPU alert validation remains future work.
