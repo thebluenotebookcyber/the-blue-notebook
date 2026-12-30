@@ -44,10 +44,11 @@ The process-start event provides investigation context but does not contribute r
 
 | Risk score | Severity |
 |---|---|
-| 0–39 | Below LOW classification |
-| 40–59 | LOW |
+| 0–59 | LOW |
 | 60–79 | MEDIUM |
 | 80–100 | HIGH |
+
+Note: `low_minimum: 40` is present in configuration, but the current `_determine_severity()` implementation returns LOW for every score below the MEDIUM threshold. Therefore, scores from 0–39 are also labelled LOW. The configured low minimum is not currently used to produce a separate severity category.
 
 The score is an investigation-priority indicator. It is not a probability, confidence percentage or definitive malware verdict.
 
