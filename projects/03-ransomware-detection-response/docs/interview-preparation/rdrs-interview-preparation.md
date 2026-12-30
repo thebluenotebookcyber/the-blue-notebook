@@ -417,3 +417,97 @@ The tests check that the collector returns a list, that records contain the expe
 **Answer:**
 I installed and verified psutil, learned how to inspect process information in PowerShell and Python, created `app/monitoring/process_monitor.py`, and integrated a one-time process snapshot into application startup. I added four process-monitor tests and passed all 17 tests in the complete suite. Persistent process storage, periodic refresh, process start/stop monitoring, file-to-process attribution, combined threat scoring and incident response remain future work.
 
+
+
+## Day 06 – Process lifecycle monitoring and polling
+
+### 1. Why was the one-time process snapshot from Day 05 insufficient?
+
+**Answer:**
+A one-time snapshot only describes processes visible when the collection runs. It cannot show processes that start or disappear later. On Day 06, I added repeated snapshot collection and comparison so RDRS can observe process changes over time.
+
+### 2. What is polling-based process monitoring?
+
+**Answer:**
+Polling means collecting process information at regular intervals and comparing each collection with the previous one. RDRS currently polls approximately every one second using psutil. This is a straightforward approach, but it can miss short-lived processes that start and terminate between snapshots.
+
+### 3. What is the responsibility of ProcessMonitor versus ProcessTracker?
+
+**Answer:**
+ProcessMonitor collects process metadata from the operating system using psutil. ProcessTracker compares the current process records with the previous complete snapshot and identifies newly observed or missing process identities. Separating collection from comparison keeps each component focused on one responsibility.
+
+### 4. What does PROCESS_STARTED mean in RDRS?
+
+**Answer:**
+It means a process identity is present in the current snapshot but was not present in the previous baseline. It is a newly observed process. Because this is polling-based detection, the event does not tell me the exact time the process started.
+
+### 5. What does PROCESS_MISSING mean? Does it prove that a process terminated?
+
+**Answer:**
+PROCESS_MISSING means a process identity was present in the previous snapshot but is absent from the current snapshot. It does not prove the exact reason or time it disappeared. It could have terminated, or collection conditions may have changed. That is why the event is named PROCESS_MISSING rather than treating it as definitive termination evidence.
+
+### 6. Why does ProcessTracker use (PID, create_time) instead of PID alone?
+
+**Answer:**
+Operating systems can reuse PIDs after processes exit. If I compared only PIDs, a new process could be confused with an earlier process that used the same PID. Combining PID with process creation time helps distinguish process instances.
+
+### 7. Why does the first snapshot not generate PROCESS_STARTED events?
+
+**Answer:**
+The first complete snapshot establishes the baseline. There is no previous snapshot to compare it with, so the tracker cannot determine which processes are newly observed. It starts reporting differences from later snapshots.
+
+### 8. Why should an incomplete process snapshot not replace the previous baseline?
+
+**Answer:**
+If some processes cannot be inspected, an incomplete snapshot may omit processes that are still running. Replacing the previous baseline with that partial result could make RDRS incorrectly report those processes as missing. The tracker therefore ignores incomplete snapshots and preserves the last complete baseline.
+
+### 9. What does the process collector return after the Day 06 changes?
+
+**Answer:**
+It returns a dictionary with three fields: processes, skipped_count and is_complete. The processes field contains the collected process records, skipped_count records how many processes were skipped due to handled per-process exceptions, and is_complete indicates whether any such exceptions were caught during collection.
+
+### 10. Does is_complete guarantee that the snapshot is perfectly accurate and atomic?
+
+**Answer:**
+No. It only indicates that the collector did not catch the handled per-process exceptions while collecting the records. Processes can still start or stop during enumeration, and the snapshot is not an atomic view of the operating system. It is a practical completeness indicator, not a guarantee of perfect coverage.
+
+### 11. Why use time.monotonic() for the polling schedule?
+
+**Answer:**
+The polling schedule measures elapsed time between checks. time.monotonic() is designed for measuring durations and is not affected by normal wall-clock adjustments. This makes it more suitable than time.time() for deciding when the next polling interval has elapsed.
+
+### 12. What is the main limitation of one-second polling?
+
+**Answer:**
+A process can start and terminate entirely between two snapshots. If it is absent from both snapshots, RDRS may never observe it. A shorter interval can reduce the observation gap but increases collection overhead and still cannot guarantee detection of every short-lived process.
+
+### 13. How can event-based monitoring complement polling on Windows?
+
+**Answer:**
+Windows Security Event ID 4688 can record process creation when the relevant audit policy is enabled, and Event ID 4689 can record process termination when configured. Sysmon Event ID 1 records process creation and Event ID 5 records process termination when Sysmon is installed and configured. These sources can improve visibility into short-lived processes, but RDRS has not yet implemented event-log ingestion.
+
+### 14. How did you validate process lifecycle monitoring?
+
+**Answer:**
+I ran the application using python -m src.main and observed the initial process snapshot and polling configuration. During a controlled live run, RDRS logged newly observed process instances including OpenConsole.exe, powershell.exe, chrome.exe and python.exe instances. It also logged missing process instances, including a previous Chrome PID and the temporary Python processes. The application shut down cleanly with Ctrl+C.
+
+### 15. What were the Day 06 automated test results?
+
+**Answer:**
+The focused process-tracker suite passed all eight tests. The full project test suite passed all 28 tests, covering the activity detector, entropy functions, process monitor and process tracker. The live run separately demonstrated that the integrated application logged process snapshot differences.
+
+### 16. Does detecting a newly observed process mean RDRS has detected malware?
+
+**Answer:**
+No. New processes are normal during everyday computer use. RDRS currently logs process lifecycle observations as context. It does not classify a process as malicious based only on its appearance or disappearance. Further investigation and correlation with other telemetry would be required.
+
+### 17. Does process lifecycle monitoring identify which process modified a file?
+
+**Answer:**
+No. The current implementation observes process snapshot differences separately from Watchdog file events. It does not attribute a specific file modification to a particular process. That would require additional process/file telemetry and a correlation design.
+
+### 18. What did you complete on Day 06, and what remains planned?
+
+**Answer:**
+I implemented snapshot comparison with ProcessTracker, added PID and creation-time identity, handled incomplete snapshots, integrated approximately one-second polling into main.py and logged newly observed and missing processes. The tracker tests passed 8 out of 8, the full suite passed 28 tests, and a live Windows run produced process lifecycle log entries. Event-log ingestion, configurable polling, persistent lifecycle-event storage and file-to-process attribution remain future improvements.
+
