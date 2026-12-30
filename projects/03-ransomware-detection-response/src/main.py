@@ -11,6 +11,8 @@ from app.core.logger import setup_logging, get_logger
 from app.detectors.activity_detector import ActivityDetector
 from app.monitoring.process_monitor import ProcessMonitor
 from app.monitoring.process_tracker import ProcessTracker
+from app.monitoring.cpu_monitor import CPUProcessMonitor
+from app.detectors.cpu_analyzer import CPUBehaviourAnalyzer
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -120,6 +122,19 @@ def main():
 
     # Initialize process lifecycle tracking.
     process_tracker = ProcessTracker()
+      # Initialize CPU process monitoring.
+    cpu_monitor = CPUProcessMonitor()
+
+    # Initialize CPU behaviour analysis.
+    cpu_analyzer = CPUBehaviourAnalyzer(
+        cpu_threshold=80.0,
+        sustained_duration=10.0,
+        max_sample_gap=2.0
+    )
+
+    # Configure CPU monitoring interval.
+    cpu_poll_interval = 1.0
+    last_cpu_poll = 0.0
 
     # Configure process polling interval.
     process_poll_interval = 1.0
@@ -259,6 +274,46 @@ def main():
                                 process["name"],
                                 process["executable"]
                             )
+
+           
+            # Poll CPU usage at the configured interval.
+            if current_time - last_cpu_poll >= cpu_poll_interval:
+                last_cpu_poll = current_time
+
+                cpu_result = cpu_monitor.collect_cpu_usage()
+
+                if not cpu_result["is_complete"]:
+                    system_logger.warning(
+                        "CPU collection incomplete. Skipped processes: {}. "
+                        "Evaluating available measurements.",
+                        cpu_result["skipped_count"]
+                    )
+
+                # Use valid measurements even when some processes were skipped.
+                cpu_samples = [
+                    sample
+                    for sample in cpu_result["samples"]
+                    if sample["pid"] != 0
+                ]
+
+                cpu_signals = cpu_analyzer.evaluate(
+                    cpu_samples,
+                    timestamp=current_time
+                )
+
+                for signal in cpu_signals:
+                    alert_logger.warning(
+                        "SUSTAINED HIGH CPU SIGNAL: PID: {} | "
+                        "Process creation time: {} | "
+                        "Average CPU: {:.2f}% | Threshold: {}% | "
+                        "Duration: {} seconds",
+                        signal["pid"],
+                        signal["create_time"],
+                        signal["average_cpu_percent"],
+                        signal["cpu_threshold"],
+                        signal["sustained_duration"]
+                    )
+
 
             time.sleep(0.1)
 
