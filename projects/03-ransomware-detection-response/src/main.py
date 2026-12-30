@@ -13,6 +13,7 @@ from app.core.logger import setup_logging, get_logger
 from app.detectors.activity_detector import ActivityDetector
 from app.detectors.cpu_analyzer import CPUBehaviourAnalyzer
 from app.detectors.event_correlator import EventCorrelator
+from app.detectors.alert_enricher import AlertEnricher
 
 from app.monitoring.process_monitor import ProcessMonitor
 from app.monitoring.process_tracker import ProcessTracker
@@ -26,26 +27,45 @@ def submit_correlation_event(
     correlator,
     correlation_lock,
     event,
-    alert_logger
+    alert_logger,
+    alert_enricher
 ):
-    """Submit an event and log any resulting correlation alerts."""
+    """Correlate events, enrich alerts and log investigation context."""
 
     with correlation_lock:
         correlated_signals = correlator.add_event(event)
 
     for signal in correlated_signals:
+        enriched_alert = alert_enricher.enrich(signal)
+
         alert_logger.warning(
-            "CORRELATED SUSPICIOUS ACTIVITY: PID: {} | "
-            "Average CPU: {} | Unique files: {} | "
-            "Correlation window: {} seconds | "
-            "File attribution: {} | Evidence: {}",
-            signal["pid"],
-            signal["average_cpu_percent"],
-            signal["unique_file_count"],
-            signal["correlation_window_seconds"],
-            signal["file_activity_attribution"],
-            signal["evidence"]
+            "ENRICHED SECURITY ALERT: ID: {} | "
+            "Severity: {} | Risk Score: {}/100 | "
+            "PID: {} | Average CPU: {} | "
+            "Unique files: {} | Evidence: {} | "
+            "File attribution: {}",
+            enriched_alert["alert_id"],
+            enriched_alert["severity"],
+            enriched_alert["risk_score"],
+            enriched_alert["pid"],
+            enriched_alert["average_cpu_percent"],
+            enriched_alert["unique_file_count"],
+            enriched_alert["evidence"],
+            enriched_alert["file_activity_attribution"]
         )
+
+        alert_logger.warning(
+            "ALERT INVESTIGATION CONTEXT: {}",
+            enriched_alert["evidence_summary"]
+        )
+
+        for recommendation in enriched_alert[
+            "investigation_recommendations"
+        ]:
+            alert_logger.info(
+                "INVESTIGATION RECOMMENDATION: {}",
+                recommendation
+            )
 
 
 class FileActivityHandler(FileSystemEventHandler):
@@ -58,8 +78,11 @@ class FileActivityHandler(FileSystemEventHandler):
         entropy_threshold,
         activity_detector,
         event_correlator,
-        correlation_lock
+        correlation_lock,
+        alert_enricher
     ):
+        super().__init__()
+
         self.event_logger = event_logger
         self.alert_logger = alert_logger
         self.sample_size = sample_size
@@ -67,6 +90,7 @@ class FileActivityHandler(FileSystemEventHandler):
         self.activity_detector = activity_detector
         self.event_correlator = event_correlator
         self.correlation_lock = correlation_lock
+        self.alert_enricher = alert_enricher
 
     def on_created(self, event):
         if not event.is_directory:
@@ -80,32 +104,31 @@ class FileActivityHandler(FileSystemEventHandler):
             return
 
         try:
-            # Check file modification activity.
             activity_result = self.activity_detector.record_modification(
                 event.src_path
             )
 
-            # Forward suspicious file activity to event correlation.
             if activity_result["suspicious"]:
                 submit_correlation_event(
                     self.event_correlator,
                     self.correlation_lock,
                     {
                         "event_type": "RAPID_FILE_MODIFICATION",
-                        "unique_file_count": activity_result["unique_file_count"],
+                        "unique_file_count": activity_result[
+                            "unique_file_count"
+                        ],
                         "timestamp": time.monotonic()
                     },
-                    self.alert_logger
+                    self.alert_logger,
+                    self.alert_enricher
                 )
 
-            # Log file activity.
             self.event_logger.info(
                 "FILE ACTIVITY: {} | Unique files in window: {}",
                 event.src_path,
                 activity_result["unique_file_count"]
             )
 
-            # Generate a signal if the unique-file threshold is reached.
             if activity_result["alert_triggered"]:
                 self.alert_logger.warning(
                     "RAPID FILE MODIFICATION SIGNAL: {} distinct files "
@@ -115,7 +138,6 @@ class FileActivityHandler(FileSystemEventHandler):
                     activity_result["threshold"]
                 )
 
-            # Calculate file entropy.
             entropy = calculate_file_entropy(
                 event.src_path,
                 sample_size=self.sample_size
@@ -127,7 +149,6 @@ class FileActivityHandler(FileSystemEventHandler):
                 entropy
             )
 
-            # Generate a high-entropy signal.
             if entropy >= self.entropy_threshold:
                 self.alert_logger.warning(
                     "HIGH ENTROPY SIGNAL: {} | Entropy: {:.4f}",
@@ -163,6 +184,9 @@ def main():
     # Load application configuration.
     config = load_config()
 
+    # Initialize alert enrichment.
+    alert_enricher = AlertEnricher(config["risk_scoring"])
+
     # Initialize logging.
     setup_logging()
 
@@ -194,7 +218,7 @@ def main():
     cpu_analyzer = CPUBehaviourAnalyzer(
         cpu_threshold=80.0,
         sustained_duration=10.0,
-        max_sample_gap=2.0
+        max_sample_gap=4.0
     )
 
     # Configure CPU monitoring interval.
@@ -211,7 +235,6 @@ def main():
     process_snapshot = process_result["processes"]
     snapshot_complete = process_result["is_complete"]
 
-    # Establish the initial baseline.
     process_tracker.update(
         process_snapshot,
         is_complete=snapshot_complete
@@ -240,13 +263,13 @@ def main():
     time_window_seconds = config["detection"]["time_window_seconds"]
     modified_files_threshold = config["detection"]["modified_files_threshold"]
 
-    # Initialize the activity detector.
+    # Initialize activity detector.
     activity_detector = ActivityDetector(
         time_window_seconds=time_window_seconds,
         modified_files_threshold=modified_files_threshold
     )
 
-    # Initialize the filesystem observer.
+    # Initialize filesystem observer.
     observer = Observer()
 
     for watch_path in watch_paths:
@@ -260,7 +283,8 @@ def main():
             entropy_threshold,
             activity_detector,
             event_correlator,
-            correlation_lock
+            correlation_lock,
+            alert_enricher
         )
 
         observer.schedule(
@@ -297,7 +321,7 @@ def main():
         while True:
             current_time = time.monotonic()
 
-            # Poll process information at the configured interval.
+            # Poll process information.
             if current_time - last_process_poll >= process_poll_interval:
                 last_process_poll = current_time
 
@@ -333,7 +357,6 @@ def main():
                                 process["username"]
                             )
 
-                            # Forward new process activity to correlation.
                             submit_correlation_event(
                                 event_correlator,
                                 correlation_lock,
@@ -345,7 +368,8 @@ def main():
                                     },
                                     "timestamp": time.monotonic()
                                 },
-                                alert_logger
+                                alert_logger,
+                                alert_enricher
                             )
 
                         elif event_type == "PROCESS_MISSING":
@@ -357,7 +381,7 @@ def main():
                                 process["executable"]
                             )
 
-            # Poll CPU usage at the configured interval.
+            # Poll CPU usage.
             if current_time - last_cpu_poll >= cpu_poll_interval:
                 last_cpu_poll = current_time
 
@@ -370,16 +394,17 @@ def main():
                         cpu_result["skipped_count"]
                     )
 
-                # Use valid measurements even when some processes were skipped.
                 cpu_samples = [
                     sample
                     for sample in cpu_result["samples"]
                     if sample["pid"] != 0
                 ]
 
+                cpu_sample_time = time.monotonic()
+
                 cpu_signals = cpu_analyzer.evaluate(
                     cpu_samples,
-                    timestamp=current_time
+                    timestamp=cpu_sample_time
                 )
 
                 for signal in cpu_signals:
@@ -395,7 +420,6 @@ def main():
                         signal["sustained_duration"]
                     )
 
-                    # Forward sustained high CPU activity to correlation.
                     submit_correlation_event(
                         event_correlator,
                         correlation_lock,
@@ -403,10 +427,13 @@ def main():
                             "event_type": "SUSTAINED_HIGH_CPU",
                             "pid": signal["pid"],
                             "create_time": signal["create_time"],
-                            "average_cpu_percent": signal["average_cpu_percent"],
+                            "average_cpu_percent": signal[
+                                "average_cpu_percent"
+                            ],
                             "timestamp": time.monotonic()
                         },
-                        alert_logger
+                        alert_logger,
+                        alert_enricher
                     )
 
             time.sleep(0.1)

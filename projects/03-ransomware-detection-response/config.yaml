@@ -1,3 +1,4 @@
+
 app:
   name: "Ransomware Detection and Response System"
   simulation_mode: true
@@ -16,3 +17,25 @@ detection:
 
 correlation:
   time_window_seconds: 15
+
+risk_scoring:
+  cpu:
+    moderate_threshold: 80
+    high_threshold: 90
+    critical_threshold: 95
+    moderate_points: 20
+    high_points: 35
+    critical_points: 50
+
+  file_activity:
+    moderate_threshold: 20
+    high_threshold: 40
+    critical_threshold: 100
+    moderate_points: 20
+    high_points: 35
+    critical_points: 50
+
+  severity:
+    low_minimum: 40
+    medium_minimum: 60
+    high_minimum: 80
