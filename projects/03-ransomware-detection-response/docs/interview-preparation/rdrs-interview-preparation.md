@@ -698,3 +698,102 @@ No. Many legitimate applications can consume high CPU for an extended period. Th
 
 **Answer:**
 I created a bounded CPU workload generator, built a live psutil sampling test, added a regression test for irregular sampling, corrected the analyzer's initial duration calculation and validated the full application with a controlled workload. The worker PID matched the PID in the application's sustained CPU alert, and all 44 automated tests passed. The CPU thresholds still need broader baseline testing, the additional alert requires investigation, and CPU signals are not yet combined with file activity and entropy into a validated multi-signal ransomware verdict.
+
+
+## Day 09 – Multi-signal event correlation and live validation
+
+### 1. What is event correlation in a security monitoring system?
+
+**Answer:**
+
+Event correlation is the process of evaluating multiple related events together to identify a pattern that is more meaningful than an individual event. In RDRS, process-start, sustained high-CPU and rapid file-modification signals are evaluated within a configurable time window. When all required signals are present and the process identity matches, RDRS emits a correlated suspicious-activity alert for investigation.
+
+### 2. Why did you keep the process, CPU and file detectors independent?
+
+**Answer:**
+
+Each detector has a separate responsibility and can be tested independently. The process tracker reports lifecycle changes, the CPU behaviour analyzer identifies sustained CPU activity, and the file activity detector aggregates modified files. The integration layer normalizes their outputs and forwards them to EventCorrelator. This separation makes the system easier to maintain and avoids coupling the correlation logic to the internal implementation of every detector.
+
+### 3. Which events are required for the Day 09 correlation rule?
+
+**Answer:**
+
+The rule requires three event types: PROCESS_STARTED, SUSTAINED_HIGH_CPU and RAPID_FILE_MODIFICATION. The process-start and sustained-CPU events must refer to the same process identity. All three events must fall within the configured correlation window.
+
+### 4. What is the difference between the file activity window and the correlation window?
+
+**Answer:**
+
+The file activity detector uses a 60-second window to count distinct modified file paths and determine whether the configured file threshold has been reached. The correlator uses a separate 15-second window to decide whether the process, CPU and file-activity signals occurred close enough together to form one combined alert. The two windows answer different questions.
+
+### 5. Why did you use monotonic timestamps for correlation?
+
+**Answer:**
+
+The correlator measures elapsed time between events. A monotonic clock is designed for measuring elapsed intervals and does not move backwards when the system wall clock is adjusted. This makes it suitable for enforcing a time-based correlation window. Monotonic values are not calendar timestamps and should not be interpreted as human-readable date/time values.
+
+### 6. Why does RDRS identify a process using both PID and creation time?
+
+**Answer:**
+
+Operating systems can reuse a PID after a process exits. If RDRS matched events using only PID, a delayed event from an older process could be confused with a newer process that received the same PID. Combining PID with process creation time creates a more reliable identity for the lifetime of that process instance.
+
+### 7. How can events arrive out of order, and how does the correlator handle that?
+
+**Answer:**
+
+Different components observe activity through polling and filesystem callbacks, so their events may be processed in a different order from the underlying activity. For example, file activity may reach the correlator before the sustained CPU event. RDRS retains recent events in its correlation window and evaluates the available evidence when new events arrive. A regression test verifies a case where file events arrive before process and CPU events.
+
+### 8. Why is duplicate-alert suppression necessary?
+
+**Answer:**
+
+A burst of file modifications can produce multiple callbacks. If every callback caused the same process-start and CPU episode to be evaluated as a new incident, RDRS could generate repeated identical alerts. The correlator uses a fingerprint based on process identity and the relevant process-start and CPU event timestamps to suppress duplicate alerts for the same episode while allowing a new episode to be considered separately.
+
+### 9. What does NOT_ATTRIBUTED_TO_PROCESS mean in the correlated alert?
+
+**Answer:**
+
+It means RDRS observed rapid file modifications in the monitored directory during the same correlation window as the process and CPU signals, but the current file watcher does not identify which process performed each modification. The alert therefore establishes temporal correlation, not direct process-to-file attribution. I include this limitation explicitly rather than claiming evidence the system does not collect.
+
+### 10. How did you validate event correlation end to end?
+
+**Answer:**
+
+I started the RDRS application in one terminal and launched a harmless controlled workload in another. The workload printed its PID, generated CPU activity, created 20 temporary text files in the monitored directory and continued CPU activity briefly after file creation. The application detected the process start, emitted a sustained high-CPU signal for the same PID and detected the rapid file-modification threshold. It then generated a correlated alert containing all three evidence types.
+
+### 11. What was the successful Day 09 live correlation result?
+
+**Answer:**
+
+The controlled workload PID was 27784. RDRS reported an average CPU measurement of 98.75%, 20 unique modified files and a 15-second correlation window. The alert contained PROCESS_STARTED, SUSTAINED_HIGH_CPU and RAPID_FILE_MODIFICATION, and explicitly reported NOT_ATTRIBUTED_TO_PROCESS for file attribution. The PID printed by the workload matched the PID in the correlated alert.
+
+### 12. Why did the first controlled correlation attempt not produce an alert?
+
+**Answer:**
+
+The first attempt generated CPU activity for 12 seconds and created the files afterwards. Although process tracking and file activity detection worked, the controlled process did not produce its sustained CPU signal in time for the expected correlation. I adjusted the validation workload to generate CPU activity for 13 seconds before file creation and continue CPU activity for another 5 seconds afterwards. The next live run produced the expected correlated alert. This was a test-timing adjustment, not a change to the correlation rule.
+
+### 13. What automated verification did you complete on Day 09?
+
+**Answer:**
+
+The full project test suite passed 59 tests in 5.35 seconds. I also ran Python compilation checks for src/main.py, app/detectors/event_correlator.py and tools/controlled_correlation_test.py; the command completed without errors. Separately, the controlled live test produced the expected correlated alert. Automated tests and live integration validation provide different kinds of evidence.
+
+### 14. Does the correlated alert prove that the process is ransomware?
+
+**Answer:**
+
+No. It means that the required process, CPU and file-activity signals were observed together within the configured window. Legitimate applications can also use high CPU and modify many files. The alert is an investigative signal, not a definitive malware verdict. More context and additional telemetry are needed before classifying activity as malicious.
+
+### 15. What would be needed to attribute file modifications directly to a process?
+
+**Answer:**
+
+RDRS would need process-aware file-operation telemetry that records the process identity responsible for each relevant file operation. The current watcher records file paths and modification activity but not the responsible PID and process creation time. Without that evidence, the correct description is temporal correlation rather than direct attribution.
+
+### 16. What did you commit and push after Day 09?
+
+**Answer:**
+
+I committed the event correlator, correlation configuration, main application integration, correlation tests and controlled live validation tool. The commit was 14968fe with the message "Add multi-signal event correlation and live validation". Git confirmed that main was pushed successfully to origin/main.
