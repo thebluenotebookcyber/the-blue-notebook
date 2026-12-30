@@ -619,3 +619,82 @@ The thresholds are experimental, polling can miss short-lived behaviour, and CPU
 
 **Answer:**
 I implemented per-process CPU collection, process-instance tracking, sustained CPU behaviour analysis, sampling-gap validation and alert deduplication. I integrated the components into the existing monitoring loop, excluded Windows System Idle Process from CPU analysis and handled partial collections by evaluating valid samples. The CPU-focused tests passed 15 out of 15, the complete project suite passed 43 out of 43, and the application completed a normal live run with clean shutdown. Controlled end-to-end high-CPU alert validation remains future work.
+
+
+
+## Day 08 – Controlled CPU load testing and detection validation
+
+### 1. Why did you create a controlled CPU workload?
+
+**Answer:**
+Unit tests can verify analyzer logic using prepared measurements, but they do not prove that the live monitoring path can observe a real operating-system process. I created a harmless, time-limited CPU worker so I could generate real process activity, collect it with psutil and validate the detector without using malware or modifying files.
+
+### 2. How does the CPU load generator work?
+
+**Answer:**
+The lab script uses Python multiprocessing to start a separate worker process. The worker repeatedly performs a small calculation until its time limit expires. The parent waits for the worker and includes a timeout-based termination fallback so the test remains bounded.
+
+### 3. Why does the first call to process.cpu_percent(interval=None) not give the measurement used for detection?
+
+**Answer:**
+The first non-blocking call initializes the CPU measurement baseline. A later call calculates CPU usage over the elapsed time since that baseline. The live test therefore initializes the measurement before collecting subsequent readings.
+
+### 4. What is the difference between per-process CPU percentage and system-wide CPU percentage?
+
+**Answer:**
+System-wide CPU percentage describes processor utilization across the machine. Per-process CPU percentage describes CPU time attributed to one process. They use different denominators and should not be compared as if they were the same measurement. Depending on the number of logical CPUs used, a process reading can exceed 100%.
+
+### 5. Why does RDRS require sustained high CPU instead of alerting on one high reading?
+
+**Answer:**
+A temporary spike can be normal—for example, when compiling software, installing updates or processing media. RDRS checks whether the readings remain above the configured threshold over the required observation duration. This reduces alerts caused by short-lived spikes, although it does not eliminate false positives.
+
+### 6. Which settings were used in the Day 08 CPU validation?
+
+**Answer:**
+The experimental settings were an 80% per-process CPU threshold, a 10-second sustained duration and a maximum sample gap of 2 seconds. These values were used to validate the lab logic. They have not been established as production thresholds or universal ransomware indicators.
+
+### 7. Why is a maximum sample gap important?
+
+**Answer:**
+If two CPU readings are separated by a long gap, the detector should not automatically assume that high CPU continued throughout the missing interval. The maximum sample gap prevents widely separated observations from being treated as one continuous sustained period.
+
+### 8. What regression issue did you find during Day 08?
+
+**Answer:**
+A regression test using irregularly spaced timestamps showed that the analyzer could trim older samples before calculating the initial observed duration. That meant the duration calculation could lose the earlier part of the observation window. I changed the logic to calculate the initial observed span before trimming history, and the focused analyzer tests then passed.
+
+### 9. How did you validate the standalone CPU detection path?
+
+**Answer:**
+I ran a controlled worker and sampled its CPU usage with psutil once per second. I passed those live measurements to CPUBehaviourAnalyzer. The script produced a SUSTAINED_HIGH_CPU signal after the readings met the configured threshold and duration. This validated the live measurement-to-analyzer path outside the full application.
+
+### 10. How did you prove that the full RDRS application detected the test worker?
+
+**Answer:**
+I started the actual application using python -m src.main in one terminal, then launched the CPU load generator in another terminal. The generator printed worker PID 28860. The RDRS application logged a SUSTAINED HIGH CPU SIGNAL for the same PID, with an average CPU measurement of 98.27%, an 80.0% threshold and a 10.0-second duration. Matching the PID in both terminals confirmed that the application alert corresponded to the controlled worker.
+
+### 11. What were the full automated test results after Day 08?
+
+**Answer:**
+The complete pytest suite passed all 44 tests in 4.67 seconds. This included the existing project tests and the CPU analyzer regression coverage. The live controlled-workload test was a separate integration validation; it should not be confused with the automated test count.
+
+### 12. The application logged another sustained CPU signal for PID 3152. What does that mean?
+
+**Answer:**
+The application logged an additional signal for PID 3152 with an average CPU measurement of 91.34%. I did not establish that process's cause during the test. It could be a legitimate background workload or something requiring investigation. I should not label it malicious or a false positive without collecting and reviewing more context.
+
+### 13. What does “CPU collection incomplete” mean?
+
+**Answer:**
+It means one or more processes could not be measured during that collection cycle, for example because a process exited or access was unavailable. The application logged the skipped-process count and continued evaluating the measurements it did collect. The warning is important because it tells an analyst that the telemetry for that cycle was partial.
+
+### 14. Does a sustained high-CPU alert prove that the process is ransomware?
+
+**Answer:**
+No. Many legitimate applications can consume high CPU for an extended period. The alert is a behavioural signal that can help prioritise investigation. It should be correlated with other evidence, such as unusual file modification activity, file entropy changes and process context, before drawing conclusions.
+
+### 15. What did you complete on Day 08, and what remains to be done?
+
+**Answer:**
+I created a bounded CPU workload generator, built a live psutil sampling test, added a regression test for irregular sampling, corrected the analyzer's initial duration calculation and validated the full application with a controlled workload. The worker PID matched the PID in the application's sustained CPU alert, and all 44 automated tests passed. The CPU thresholds still need broader baseline testing, the additional alert requires investigation, and CPU signals are not yet combined with file activity and entropy into a validated multi-signal ransomware verdict.
