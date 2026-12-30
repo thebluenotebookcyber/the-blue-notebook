@@ -228,3 +228,25 @@ def test_duplicate_timestamp_is_ignored():
     )
 
     assert signals == []
+def test_sustained_high_cpu_with_irregular_sampling_triggers_signal():
+    analyzer = CPUBehaviourAnalyzer(
+        cpu_threshold=80.0,
+        sustained_duration=10.0,
+        max_sample_gap=2.0,
+    )
+
+    signals = []
+
+    timestamps = [
+        0.0, 1.01, 2.02, 3.03, 4.04,
+        5.05, 6.06, 7.07, 8.08, 9.09, 10.10,
+    ]
+
+    for timestamp in timestamps:
+        signals = analyzer.evaluate(
+            [make_sample(cpu_percent=95.0)],
+            timestamp=timestamp,
+        )
+
+    assert len(signals) == 1
+    assert signals[0]["event_type"] == "SUSTAINED_HIGH_CPU"

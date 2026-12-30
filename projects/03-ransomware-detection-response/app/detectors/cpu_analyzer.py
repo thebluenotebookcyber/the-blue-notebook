@@ -70,20 +70,24 @@ class CPUBehaviourAnalyzer:
                 self.active_alerts.discard(process_key)
                 continue
 
+            
             history.append((timestamp, cpu_percent))
 
-            cutoff = timestamp - self.sustained_duration
-
-            while history and history[0][0] < cutoff:
-                history.popleft()
-
+            # Calculate the observed duration before trimming old samples.
             observed_duration = history[-1][0] - history[0][0]
 
             if observed_duration < self.sustained_duration:
                 continue
 
+            # Maintain a rolling history after an alert is active.
             if process_key in self.active_alerts:
+                cutoff = timestamp - self.sustained_duration
+
+                while history and history[0][0] < cutoff:
+                    history.popleft()
+
                 continue
+
 
             average_cpu = sum(
                 value for _, value in history
