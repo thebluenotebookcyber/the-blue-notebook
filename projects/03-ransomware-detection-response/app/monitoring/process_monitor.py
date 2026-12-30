@@ -8,6 +8,7 @@ class ProcessMonitor:
     @staticmethod
     def collect_processes():
         processes = []
+        skipped_count = 0
 
         for process in psutil.process_iter(
             [
@@ -45,6 +46,11 @@ class ProcessMonitor:
                 psutil.AccessDenied,
                 psutil.ZombieProcess,
             ):
+                skipped_count += 1
                 continue
 
-        return processes
+        return {
+            "processes": processes,
+            "skipped_count": skipped_count,
+            "is_complete": skipped_count == 0,
+        }

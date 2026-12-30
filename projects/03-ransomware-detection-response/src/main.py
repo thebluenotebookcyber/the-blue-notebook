@@ -10,6 +10,7 @@ from app.core.entropy import calculate_file_entropy
 from app.core.logger import setup_logging, get_logger
 from app.detectors.activity_detector import ActivityDetector
 from app.monitoring.process_monitor import ProcessMonitor
+from app.monitoring.process_tracker import ProcessTracker
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -117,21 +118,36 @@ def main():
     event_logger = get_logger("events")
     alert_logger = get_logger("alerts")
 
-        # Collect a snapshot of running processes.
-    process_snapshot = ProcessMonitor.collect_processes()
+    # Initialize process lifecycle tracking.
+    process_tracker = ProcessTracker()
 
-    # Record when the snapshot was collected.
-    process_snapshot_timestamp = time.time()
+    # Configure process polling interval.
+    process_poll_interval = 1.0
+    last_process_poll = 0.0
 
-    system_logger.info(
-        "Process snapshot collected: {} processes",
-        len(process_snapshot)
+    # Collect the initial process snapshot.
+    process_result = ProcessMonitor.collect_processes()
+
+    process_snapshot = process_result["processes"]
+    snapshot_complete = process_result["is_complete"]
+
+    # Establish the initial baseline.
+    process_tracker.update(
+        process_snapshot,
+        is_complete=snapshot_complete
     )
 
     system_logger.info(
-        "Process snapshot timestamp: {:.3f}",
-        process_snapshot_timestamp
+        "Initial process snapshot collected: {} processes | Complete: {}",
+        len(process_snapshot),
+        snapshot_complete
     )
+
+    if not snapshot_complete:
+        system_logger.warning(
+            "Initial process snapshot is incomplete. "
+            "The tracker will establish its baseline after a complete snapshot."
+        )
 
     # Read monitoring configuration.
     watch_paths = config["monitoring"]["watch_paths"]
@@ -174,6 +190,7 @@ def main():
         system_logger.info("Monitoring folder: {}", folder)
 
     system_logger.info("Application started.")
+
     system_logger.info(
         "Simulation mode: {}",
         config["app"]["simulation_mode"]
@@ -185,21 +202,74 @@ def main():
         time_window_seconds
     )
 
+    system_logger.info(
+        "Process lifecycle monitoring interval: {} seconds",
+        process_poll_interval
+    )
+
     system_logger.info("Press Ctrl+C to stop.")
 
     observer.start()
 
     try:
         while True:
-            time.sleep(1)
+            current_time = time.monotonic()
+
+            # Poll process information at the configured interval.
+            if current_time - last_process_poll >= process_poll_interval:
+                last_process_poll = current_time
+
+                process_result = ProcessMonitor.collect_processes()
+
+                current_processes = process_result["processes"]
+                snapshot_complete = process_result["is_complete"]
+
+                if not snapshot_complete:
+                    system_logger.warning(
+                        "Process snapshot incomplete. Skipped processes: {}. "
+                        "Previous baseline preserved.",
+                        process_result["skipped_count"]
+                    )
+
+                else:
+                    process_events = process_tracker.update(
+                        current_processes,
+                        is_complete=True
+                    )
+
+                    for process_event in process_events:
+                        event_type = process_event["event_type"]
+                        process = process_event["process"]
+
+                        if event_type == "PROCESS_STARTED":
+                            event_logger.info(
+                                "PROCESS STARTED: PID: {} | Name: {} | "
+                                "Executable: {} | Username: {}",
+                                process["pid"],
+                                process["name"],
+                                process["executable"],
+                                process["username"]
+                            )
+
+                        elif event_type == "PROCESS_MISSING":
+                            event_logger.info(
+                                "PROCESS MISSING: PID: {} | Name: {} | "
+                                "Executable: {}",
+                                process["pid"],
+                                process["name"],
+                                process["executable"]
+                            )
+
+            time.sleep(0.1)
 
     except KeyboardInterrupt:
         system_logger.info("Stopping monitor...")
+
+    finally:
         observer.stop()
+        observer.join()
 
-    observer.join()
-
-    system_logger.info("Monitor stopped.")
+        system_logger.info("Monitor stopped.")
 
 
 if __name__ == "__main__":
