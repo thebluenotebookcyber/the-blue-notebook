@@ -6,6 +6,7 @@ This section organises practical learning completed through TryHackMe rooms, lea
 
 | Collection | What it contains |
 |---|---|
+| [Dive Into Pentesting](dive-into-pentesting/README.md) | Penetration-testing foundations: testing focus areas, vulnerabilities and risk, the pentester mindset, scope, ethics, reporting, and practical assessment. |
 | [Advent of Cyber 2026](advent-of-cyber-2026/README.md) | Event recap, explored topics, tools encountered, and next-practice priorities. |
 | [Advent of Cyber 2026 topic index](advent-of-cyber-2026/topics/README.md) | A topic-by-topic navigation page showing what was explored and where deeper notes are available. |
 
