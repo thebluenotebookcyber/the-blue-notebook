@@ -1038,3 +1038,88 @@ The current implementation provides local SQLite persistence. It does not yet pr
 
 I added configurable SQLite alert persistence, implemented the alert storage component and integrated it after alert enrichment. I verified the database schema, ran the application with a harmless controlled workload, retrieved alert `84c64f984c10` and inspected its complete JSON payload. The dedicated storage tests passed 23 tests and the full regression suite passed 101 tests. I also excluded the generated database from Git and removed temporary CPU diagnostic logging.
 
+## Day 12 – Configuration validation and reliability
+
+### 1. Why did you add configuration validation to RDRS?
+
+**Answer:**
+
+The application depends on configuration values for monitoring paths, entropy analysis, detection windows, event correlation, risk scoring and alert persistence. If those values are missing or have unexpected types or ranges, the application can behave incorrectly. I added validation during configuration loading so invalid settings are rejected before the monitoring pipeline uses them.
+
+### 2. What happens when RDRS loads its configuration?
+
+**Answer:**
+
+The `load_config()` function checks that the YAML file exists, opens it using UTF-8, parses it with `yaml.safe_load()`, verifies that the root value is a dictionary, calls `_validate_config()` and returns the configuration only if validation succeeds. A missing file raises `FileNotFoundError`, while an empty or invalid root raises `ValueError`. Invalid YAML syntax raises a YAML parser error.
+
+### 3. Which configuration sections are required?
+
+**Answer:**
+
+The required top-level sections are `app`, `monitoring`, `entropy`, `detection`, `correlation` and `risk_scoring`. Each must be a dictionary. The validator also checks required nested values, such as the application name, simulation-mode Boolean, monitoring paths and the risk-scoring subsections.
+
+### 4. Why does the numeric validation helper explicitly reject Booleans?
+
+**Answer:**
+
+In Python, `bool` is a subclass of `int`. That means `isinstance(True, int)` returns true. If I only checked whether a value was an integer or number, a Boolean could accidentally be accepted as a numeric threshold or point value. The helper checks the numeric type and separately rejects Boolean values.
+
+### 5. Why does the validator reject NaN and infinity?
+
+**Answer:**
+
+NaN and infinity are non-finite floating-point values. They can produce unexpected comparison behaviour and are not meaningful values for the project's thresholds. I use `math.isfinite()` in the numeric helper so only finite integers and floats are accepted.
+
+### 6. What ranges are enforced for entropy and timing settings?
+
+**Answer:**
+
+The entropy sample size must be a positive integer, and the high-entropy threshold must be a finite number between 0 and 8. Detection and correlation time windows must be positive finite numbers. The modified-file threshold must be a positive integer. These checks reject zero, negative values and invalid types.
+
+### 7. How do you validate the risk-scoring configuration?
+
+**Answer:**
+
+For both CPU and file-activity scoring, moderate, high and critical thresholds must be finite, non-negative and strictly increasing. CPU thresholds cannot exceed 100. The associated risk points must be non-negative integers and must not decrease from moderate to critical. I also calculate the maximum possible CPU points plus file-activity points and reject a configuration if the combined maximum exceeds 100.
+
+### 8. How are severity thresholds validated?
+
+**Answer:**
+
+The low, medium and high minimum values must each be finite numbers between 0 and 100. They must also be strictly increasing. This validates the configured severity boundaries without changing the existing severity-mapping logic or adding a new severity category.
+
+### 9. How does configuration validation handle alert persistence?
+
+**Answer:**
+
+The `alert_persistence` section is optional. If it exists, it must be a dictionary and its `enabled` value must be a Boolean. If persistence is enabled, a non-empty `database_path` is required. If persistence is disabled, the validator does not require a database path.
+
+### 10. How did you test configuration validation?
+
+**Answer:**
+
+I added `tests/test_config.py` with a valid configuration fixture and tests for successful loading, missing files, empty YAML, invalid YAML syntax, invalid root types, missing sections, invalid values, risk-threshold ordering, CPU limits, negative and Boolean risk points, maximum risk-score limits, severity thresholds and persistence settings. I used parameterised tests for groups of invalid values and deep copies so mutations in one test do not affect another.
+
+### 11. What was the final Day 12 test result?
+
+**Answer:**
+
+After adding the configuration validation tests, I ran the full project test suite with `python -m pytest -q`. It passed 135 tests. I also called `load_config()` directly using the real application configuration, and it printed `Configuration validation successful`. This verified both the regression suite and the actual configured startup-loading path.
+
+### 12. Does configuration validation make RDRS more accurate at detecting ransomware?
+
+**Answer:**
+
+Not directly. Configuration validation improves reliability by rejecting malformed or inconsistent settings before they are used. It does not change the detection algorithms, prove that a suspicious event is ransomware, or establish which process modified a file. It helps ensure that the existing components receive configuration values that meet the defined constraints.
+
+### 13. What are the current limitations of the configuration validator?
+
+**Answer:**
+
+The validator enforces the structure and constraints explicitly implemented in `config.py`. It does not yet perform every possible operational check, such as confirming that all monitoring paths exist and are accessible, detecting duplicate paths, or providing a complete schema migration mechanism. More granular reporting of multiple validation errors could also be added later.
+
+### 14. What did you complete on Day 12?
+
+**Answer:**
+
+I added startup-time configuration validation in `app/core/config.py` and created `tests/test_config.py`. The validator checks required sections, data types, finite numeric values, entropy and timing ranges, risk-scoring order and limits, severity boundaries and optional persistence settings. The full regression suite passed 135 tests, and the actual application configuration loaded successfully.
