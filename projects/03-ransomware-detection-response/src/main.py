@@ -2,6 +2,7 @@
 from pathlib import Path
 from threading import Lock
 import time
+import sqlite3
 
 from watchdog.events import FileSystemEventHandler
 from watchdog.observers import Observer
@@ -14,6 +15,7 @@ from app.detectors.activity_detector import ActivityDetector
 from app.detectors.cpu_analyzer import CPUBehaviourAnalyzer
 from app.detectors.event_correlator import EventCorrelator
 from app.detectors.alert_enricher import AlertEnricher
+from app.storage.alert_store import AlertStore
 
 from app.monitoring.process_monitor import ProcessMonitor
 from app.monitoring.process_tracker import ProcessTracker
@@ -28,7 +30,8 @@ def submit_correlation_event(
     correlation_lock,
     event,
     alert_logger,
-    alert_enricher
+    alert_enricher,
+    alert_store=None
 ):
     """Correlate events, enrich alerts and log investigation context."""
 
@@ -37,6 +40,20 @@ def submit_correlation_event(
 
     for signal in correlated_signals:
         enriched_alert = alert_enricher.enrich(signal)
+
+        if alert_store is not None:
+            try:
+                alert_store.save_alert(enriched_alert)
+                alert_logger.info(
+                    "Alert persisted successfully: {}",
+                    enriched_alert["alert_id"]
+                )
+            except (sqlite3.Error, TypeError, ValueError) as error:
+                alert_logger.error(
+                    "ALERT PERSISTENCE FAILED: {} | {}",
+                    enriched_alert["alert_id"],
+                    error
+                )
 
         alert_logger.warning(
             "ENRICHED SECURITY ALERT: ID: {} | "
@@ -79,7 +96,8 @@ class FileActivityHandler(FileSystemEventHandler):
         activity_detector,
         event_correlator,
         correlation_lock,
-        alert_enricher
+        alert_enricher,
+        alert_store=None
     ):
         super().__init__()
 
@@ -91,6 +109,7 @@ class FileActivityHandler(FileSystemEventHandler):
         self.event_correlator = event_correlator
         self.correlation_lock = correlation_lock
         self.alert_enricher = alert_enricher
+        self.alert_store = alert_store
 
     def on_created(self, event):
         if not event.is_directory:
@@ -120,7 +139,8 @@ class FileActivityHandler(FileSystemEventHandler):
                         "timestamp": time.monotonic()
                     },
                     self.alert_logger,
-                    self.alert_enricher
+                    self.alert_enricher,
+                    self.alert_store
                 )
 
             self.event_logger.info(
@@ -193,6 +213,26 @@ def main():
     system_logger = get_logger("system")
     event_logger = get_logger("events")
     alert_logger = get_logger("alerts")
+
+    # Initialize alert persistence.
+    persistence_config = config.get("alert_persistence", {})
+    alert_store = None
+
+    if persistence_config.get("enabled", False):
+        database_path = PROJECT_ROOT / persistence_config.get(
+            "database_path", "data/rdrs_alerts.db"
+        )
+        try:
+            alert_store = AlertStore(database_path)
+            system_logger.info(
+                "Alert persistence enabled: {}", database_path
+            )
+        except (sqlite3.Error, OSError, ValueError) as error:
+            system_logger.error(
+                "Alert persistence initialization failed: {}", error
+            )
+    else:
+        system_logger.info("Alert persistence disabled.")
 
     # Initialize event correlation.
     correlation_window = config["correlation"]["time_window_seconds"]
@@ -284,7 +324,8 @@ def main():
             activity_detector,
             event_correlator,
             correlation_lock,
-            alert_enricher
+            alert_enricher,
+            alert_store
         )
 
         observer.schedule(
@@ -369,7 +410,8 @@ def main():
                                     "timestamp": time.monotonic()
                                 },
                                 alert_logger,
-                                alert_enricher
+                                alert_enricher,
+                                alert_store
                             )
 
                         elif event_type == "PROCESS_MISSING":
@@ -433,7 +475,8 @@ def main():
                             "timestamp": time.monotonic()
                         },
                         alert_logger,
-                        alert_enricher
+                        alert_enricher,
+                        alert_store
                     )
 
             time.sleep(0.1)

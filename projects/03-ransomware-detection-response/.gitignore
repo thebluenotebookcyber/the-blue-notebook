@@ -13,3 +13,5 @@ monitored_files/*
 !monitored_files/.gitkeep
 
 .env
+# Runtime database
+data/*.db

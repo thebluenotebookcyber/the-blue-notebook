@@ -39,3 +39,7 @@ risk_scoring:
     low_minimum: 40
     medium_minimum: 60
     high_minimum: 80
+
+alert_persistence:
+  enabled: true
+  database_path: "data/rdrs_alerts.db"
