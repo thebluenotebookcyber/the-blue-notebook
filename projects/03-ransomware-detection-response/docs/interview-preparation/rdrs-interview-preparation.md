@@ -939,3 +939,102 @@ The thresholds and point weights are experimental and have not been calibrated a
 **Answer:**
 
 I implemented configurable risk scoring and alert enrichment, integrated it into the existing event-correlation flow, added evidence summaries and investigation recommendations, and validated input handling. I created a harmless controlled workload and observed a live MEDIUM alert with a score of 70/100. The dedicated enrichment tests passed 19 out of 19 and the full regression suite passed 78 tests. The implementation was committed as 593f1c3 and pushed to the repository's main branch.
+
+## Day 11 – Alert persistence and historical records
+
+### 1. Why did you add alert persistence to RDRS?
+
+**Answer:**
+
+Before Day 11, RDRS could generate an enriched alert and write information to its logs, but it did not have a dedicated structured store for retrieving alert records later. I added persistence so enriched alerts can be saved in a local database and queried after the monitoring application stops. This creates a basic historical record for investigation and testing.
+
+### 2. Why did you choose SQLite?
+
+**Answer:**
+
+SQLite is a lightweight relational database that stores data in a local file and does not require a separate database server. Python provides the `sqlite3` module in its standard library, so I could add structured persistence without introducing another external dependency. It is appropriate for this local project stage, although a larger multi-endpoint deployment may need a central database or SIEM.
+
+### 3. Where does persistence happen in the RDRS alert pipeline?
+
+**Answer:**
+
+Persistence happens after event correlation and alert enrichment. The correlator first checks whether the process-start, sustained-high-CPU and rapid-file-modification events form the required pattern. The alert enricher then adds the unique alert ID, risk score, severity, evidence summary and investigation recommendations. The storage component saves that enriched alert so the database retains the full investigation context.
+
+### 4. What information does the alerts table store?
+
+**Answer:**
+
+The verified `alerts` table contains `alert_id`, `severity`, `risk_score`, `pid`, `created_at` and `alert_data`. The alert ID is the primary key. The PID is nullable because not every alert necessarily has a process identity. The `alert_data` column stores the complete enriched alert as JSON text, including nested evidence, risk factors and investigation recommendations.
+
+### 5. Why is alert_id the primary key instead of PID?
+
+**Answer:**
+
+A process can generate more than one alert, and operating systems can reuse process IDs after a process exits. PID therefore does not uniquely identify an alert record. RDRS assigns each enriched alert its own unique alert ID and uses that value as the primary key. PID remains useful investigation context.
+
+### 6. Why store both individual columns and the full JSON payload?
+
+**Answer:**
+
+The individual columns make common fields such as severity, risk score, PID and creation time easier to query. The JSON payload preserves the complete enriched alert, including nested evidence lists, risk factors, recommendations and investigation context. This gives the database both convenient structured fields and the original alert detail.
+
+### 7. What is the purpose of a database transaction?
+
+**Answer:**
+
+A transaction groups database operations into a unit of work. If the operations complete successfully, the transaction is committed. If an error occurs, the incomplete work can be rolled back. RDRS uses transaction context management so a save operation is handled consistently, and it explicitly closes database connections after use.
+
+### 8. How does RDRS behave if alert persistence fails?
+
+**Answer:**
+
+The application logs persistence errors and continues its monitoring flow rather than allowing an optional storage failure to stop detection. This improves monitoring availability, but it also means the failed alert may not be available in the historical database. Storage errors therefore still need to be reviewed and addressed.
+
+### 9. Why does RDRS store a UTC creation timestamp as well as a monotonic event timestamp?
+
+**Answer:**
+
+The monotonic timestamp is used to measure elapsed time and enforce the event-correlation window. It is not a calendar date or time. The database creation timestamp is stored as an ISO 8601 UTC value so an analyst can understand when the alert was created and compare it with other records. These timestamps serve different purposes.
+
+### 10. How did you verify that an alert was actually persisted?
+
+**Answer:**
+
+I started RDRS with persistence enabled and ran a harmless controlled workload. The application logged that an enriched alert was persisted successfully. I then queried the SQLite database by the alert ID and retrieved the row. Finally, I parsed and inspected the stored JSON payload to verify that the evidence, risk factors, investigation recommendations and context were preserved. The query returned exactly one record for that alert ID.
+
+### 11. What was the successful Day 11 live persistence result?
+
+**Answer:**
+
+The retrieved alert ID was `84c64f984c10`. It contained PID `15108`, average CPU of approximately `100.23%`, 20 unique modified files, a 15-second correlation window, a risk score of 70/100 and MEDIUM severity. The evidence list contained PROCESS_STARTED, SUSTAINED_HIGH_CPU and RAPID_FILE_MODIFICATION. The stored record retained `NOT_ATTRIBUTED_TO_PROCESS` and the investigation recommendations. This was a benign controlled workload and validated the persistence pipeline, not actual ransomware detection.
+
+### 12. Why is the SQLite database excluded from Git?
+
+**Answer:**
+
+The database is generated runtime data, not source code. It can change every time the application runs and may eventually contain endpoint information that should not be published. I added `data/*.db` to the project `.gitignore` so the local database remains available for testing but is not included in normal source-control changes. The storage implementation, configuration and tests remain version-controlled.
+
+### 13. What automated tests did you run after Day 11 integration?
+
+**Answer:**
+
+The dedicated alert-store test module passed 23 tests. After integrating persistence into the application and completing cleanup, the full regression suite passed 101 tests. I also ran Python compilation checks and `git diff --check`. Separately, I performed live validation by saving an enriched alert to SQLite and retrieving its complete payload.
+
+### 14. Does storing an alert in SQLite prove that ransomware was detected?
+
+**Answer:**
+
+No. Persistence proves that RDRS saved the alert record. The alert itself represents suspicious activity based on correlated process, CPU and file-modification signals. The controlled workload was benign, and the alert explicitly states that it requires investigation rather than confirming ransomware. Storage preserves the system's findings; it does not strengthen the underlying evidence or turn a suspicion into a verdict.
+
+### 15. What are the current limitations of the Day 11 storage implementation?
+
+**Answer:**
+
+The current implementation provides local SQLite persistence. It does not yet provide a centralised multi-endpoint store, retention and rotation policies, automated backups, schema migration management, a historical-alert user interface or production-grade access controls. The file activity also remains temporally correlated rather than directly attributed to the process. These are potential future improvements rather than capabilities I would claim are already implemented.
+
+### 16. What did you complete on Day 11?
+
+**Answer:**
+
+I added configurable SQLite alert persistence, implemented the alert storage component and integrated it after alert enrichment. I verified the database schema, ran the application with a harmless controlled workload, retrieved alert `84c64f984c10` and inspected its complete JSON payload. The dedicated storage tests passed 23 tests and the full regression suite passed 101 tests. I also excluded the generated database from Git and removed temporary CPU diagnostic logging.
+
